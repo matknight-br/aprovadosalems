@@ -1,0 +1,4 @@
+{
+  "_leia_me": "Ajustes MANUAIS de vagas por código de cargo. Por padrão, as vagas imediatas vêm de data/edital.json (Anexo VI do Edital 01/2025 + retificações publicadas, extraídos automaticamente). Use este arquivo apenas para: 'convocados' (até qual Ordem da lista já houve convocação) ou para sobrepor vagas com 'ac', 'ppp', 'pcd', 'ind' (ex.: novas vagas criadas), sempre indicando a 'fonte'.",
+  "25": { "convocados": 58, "fonte": "Convocação até a Ordem 58 informada pela comissão" }
+}

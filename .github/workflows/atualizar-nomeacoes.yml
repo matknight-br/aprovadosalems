@@ -1,0 +1,58 @@
+name: Atualizar nomeações (Diário Oficial ALEMS)
+
+on:
+  schedule:
+    # Dias úteis, 10h17 e 18h17 (horário de MS, UTC-4 = 14h17/22h17 UTC)
+    - cron: "17 14,22 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "publicacoes/Diversos06.pdf"
+      - "publicacoes/Edital01-2025.pdf"
+      - "publicacoes/diario/**"
+      - "scripts/coletar_nomeacoes.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-nomeacoes
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Instalar dependências
+        run: pip install -r scripts/requirements.txt
+
+      - name: Baixar Diários Oficiais e processar
+        env:
+          # Configure em Settings > Secrets and variables > Actions > Variables
+          ALEMS_DO_URL_TEMPLATE: ${{ vars.ALEMS_DO_URL_TEMPLATE }}
+          ALEMS_DO_LISTING_URL: ${{ vars.ALEMS_DO_LISTING_URL }}
+        run: python3 scripts/coletar_nomeacoes.py
+
+      - name: Commit das alterações
+        run: |
+          git config user.name "caalems-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ publicacoes/diario/ 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Sem alterações."
+          else
+            git commit -m "Atualização automática de nomeações ($(date -u +%Y-%m-%d))"
+            git push
+          fi

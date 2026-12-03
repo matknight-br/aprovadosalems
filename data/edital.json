@@ -1,0 +1,1007 @@
+{
+ "fonte": {
+  "edital": "Edital nº 01/2025 (abertura)",
+  "diario": "Diário Oficial ALEMS n. 2996",
+  "data": "2025-12-18",
+  "arquivo": "publicacoes/Edital01-2025.pdf"
+ },
+ "validade_anos": 2,
+ "reservas_pct": {
+  "pcd": 5,
+  "ppp": 20,
+  "ind": 3
+ },
+ "gerado_em": "2026-12-03",
+ "cargos": {
+  "01": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "02": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 3
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 3
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 24,
+    "pcd": 2,
+    "ppp": 6,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "03": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "04": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "05": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "06": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "07": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 3,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 4
+   },
+   "vagas": {
+    "ac": 3,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 4
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 32,
+    "pcd": 2,
+    "ppp": 8,
+    "ind": 2
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "08": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "09": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "10": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "11": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "12": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "13": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "14": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "15": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 3
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 3
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 24,
+    "pcd": 2,
+    "ppp": 6,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "16": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 7,
+    "pcd": 0,
+    "ppp": 2,
+    "ind": 0,
+    "total": 9
+   },
+   "vagas": {
+    "ac": 6,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 0,
+    "total": 9
+   },
+   "fonte_vagas": "Edital nº 22/2026 (DO ALEMS n. 3190, pág. 12) – retifica o Anexo VI",
+   "limite_habilitados": {
+    "ac": 72,
+    "pcd": 5,
+    "ppp": 18,
+    "ind": 3
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "17": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "18": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "19": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "20": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "21": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 0,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 0
+   },
+   "vagas": {
+    "ac": 0,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 0
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 1,
+    "pcd": null,
+    "ppp": null,
+    "ind": null
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "22": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "23": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "24": {
+   "nivel": "Analista Legislativo – Ensino Superior",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 8030.65,
+    "base": 3212.26,
+    "encargos": 4818.39
+   }
+  },
+  "25": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 11,
+    "pcd": 1,
+    "ppp": 3,
+    "ind": 0,
+    "total": 15
+   },
+   "vagas": {
+    "ac": 11,
+    "pcd": 1,
+    "ppp": 3,
+    "ind": 0,
+    "total": 15
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 120,
+    "pcd": 3,
+    "ppp": 30,
+    "ind": 5
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  },
+  "26": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  },
+  "27": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  },
+  "28": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  },
+  "29": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  },
+  "30": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "vagas": {
+    "ac": 2,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 2
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 16,
+    "pcd": 1,
+    "ppp": 4,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  },
+  "31": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 5,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 6
+   },
+   "vagas": {
+    "ac": 5,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 6
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 48,
+    "pcd": 3,
+    "ppp": 12,
+    "ind": 2
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  },
+  "32": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "vagas": {
+    "ac": 1,
+    "pcd": 0,
+    "ppp": 0,
+    "ind": 0,
+    "total": 1
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 8,
+    "pcd": 1,
+    "ppp": 2,
+    "ind": 1
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  },
+  "33": {
+   "nivel": "Técnico Legislativo – Ensino Médio",
+   "cadastro_reserva": true,
+   "vagas_edital": {
+    "ac": 3,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 4
+   },
+   "vagas": {
+    "ac": 3,
+    "pcd": 0,
+    "ppp": 1,
+    "ind": 0,
+    "total": 4
+   },
+   "fonte_vagas": "Edital nº 01/2025 – Anexo VI (DO ALEMS n. 2996)",
+   "limite_habilitados": {
+    "ac": 32,
+    "pcd": 2,
+    "ppp": 8,
+    "ind": 2
+   },
+   "remuneracao": {
+    "inicial": 4912.2,
+    "base": 1964.88,
+    "encargos": 2947.32
+   }
+  }
+ }
+}
