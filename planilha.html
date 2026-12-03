@@ -75,6 +75,29 @@
 
     <!-- SCRIPT DO MOTOR DE BUSCA MULTI-ABAS CAALEMS -->
     <script>
+        // Escapa texto antes de inseri-lo como HTML
+        function escaparHTML(texto) {
+            return String(texto).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Divide uma linha CSV em células, respeitando aspas ("a,b" e "" escapado)
+        function celulasCSV(linha) {
+            const celulas = [];
+            let atual = '', aspas = false;
+            for (let i = 0; i < linha.length; i++) {
+                const ch = linha[i];
+                if (aspas) {
+                    if (ch === '"' && linha[i + 1] === '"') { atual += '"'; i++; }
+                    else if (ch === '"') aspas = false;
+                    else atual += ch;
+                } else if (ch === '"') aspas = true;
+                else if (ch === ',') { celulas.push(atual); atual = ''; }
+                else atual += ch;
+            }
+            celulas.push(atual);
+            return celulas;
+        }
+
         async function realizarBusca() {
             const termo = document.getElementById('termoBusca').value.trim().toLowerCase();
             const divResultado = document.getElementById('resultadoBusca');
@@ -120,12 +143,13 @@
 
                     for(let i = 0; i < linhas.length; i++) {
                         if(linhas[i].toLowerCase().includes(termo)) {
-                            // Limpa as aspas e vírgulas do CSV e coloca uma barra vertical estilizada
-                            let linhaLimpa = linhas[i].replace(/(^"|"$)/g, '').replace(/","/g, ' <span class="text-slate-300 mx-2">|</span> ').replace(/,/g, ' <span class="text-slate-300 mx-2">|</span> ');
-                            
+                            // Separa as células do CSV e ESCAPA o conteúdo (segurança: a planilha é
+                            // editável por terceiros e não pode injetar HTML/JS na página)
+                            const celulas = celulasCSV(linhas[i]).map(c => escaparHTML(c.trim())).filter(c => c !== "");
+
                             // Evita que linhas totalmente vazias da planilha sejam mostradas
-                            if (linhaLimpa.replace(/<[^>]*>?/gm, '').trim() !== "") {
-                                encontradosAba.push(linhaLimpa);
+                            if (celulas.length) {
+                                encontradosAba.push(celulas.join(' <span class="text-slate-300 mx-2">|</span> '));
                             }
                         }
                     }
@@ -158,7 +182,7 @@
                     html += `</div>`;
                     divResultado.innerHTML = html;
                 } else {
-                    mostrarAlerta(divResultado, "slate", "fa-magnifying-glass-minus", `Nenhum candidato encontrado com o termo "<strong>${termo}</strong>" em nenhuma das abas.`);
+                    mostrarAlerta(divResultado, "slate", "fa-magnifying-glass-minus", `Nenhum candidato encontrado com o termo "<strong>${escaparHTML(termo)}</strong>" em nenhuma das abas.`);
                 }
 
             } catch(erro) {
