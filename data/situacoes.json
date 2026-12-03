@@ -1,0 +1,4 @@
+{
+  "_leia_me": "Situações confirmadas manualmente pela comissão (têm prioridade sobre data/situacoes_auto.json). status: nomeado | posse | exercicio | desistencia | final_fila | sem_efeito. Informe sempre a fonte oficial (ex.: 'DO ALEMS n. 3201, pág. 5'). Não inclua dados além dos já publicados no Diário Oficial.",
+  "situacoes": []
+}
