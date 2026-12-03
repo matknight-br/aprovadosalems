@@ -1,5 +1,4 @@
 {
-  "_leia_me": "Vagas imediatas (provimento imediato) por código de cargo, conforme Anexo VI do Edital 01/2025 e retificações. 'imediatas' = total de vagas imediatas: a divisão por modalidade (AC/PPP/PCD/IND) é obtida das primeiras posições da lista de alternância. 'convocados' (opcional) = até qual Ordem da lista já houve convocação. Cargos sem entrada aparecem sem enquadramento de vagas.",
-  "16": { "imediatas": 9, "fonte": "Edital nº 22/2026 (DO ALEMS n. 3190) – 6 AC + 2 negros + 1 PCD" },
-  "25": { "imediatas": 15, "convocados": 58, "fonte": "Anexo VI do Edital 01/2025 – 11 AC + 3 PPP + 1 PCD (conferir)" }
+  "_leia_me": "Ajustes MANUAIS de vagas por código de cargo. Por padrão, as vagas imediatas vêm de data/edital.json (Anexo VI do Edital 01/2025 + retificações publicadas, extraídos automaticamente). Use este arquivo apenas para: 'convocados' (até qual Ordem da lista já houve convocação) ou para sobrepor vagas com 'ac', 'ppp', 'pcd', 'ind' (ex.: novas vagas criadas), sempre indicando a 'fonte'.",
+  "25": { "convocados": 58, "fonte": "Convocação até a Ordem 58 informada pela comissão" }
 }

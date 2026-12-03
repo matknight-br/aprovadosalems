@@ -84,6 +84,15 @@
             </div>
         </section>
 
+        <!-- Informações do edital para o cargo selecionado -->
+        <section id="painelEdital" class="hidden bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white"><i class="fa-solid fa-book-open mr-2 text-institucional-600"></i>Informações do edital para este cargo</h2>
+                <div id="painelEditalFonte" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+            </div>
+            <div id="painelEditalItens" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"></div>
+        </section>
+
         <!-- Indicadores -->
         <section id="cards" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4" aria-live="polite"></section>
 
@@ -172,6 +181,6 @@
     <div id="toast" role="status" aria-live="polite" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-[200]"></div>
 
     <script src="rodape.js?v=2"></script>
-    <script src="nomeacoes.js?v=1"></script>
+    <script src="nomeacoes.js?v=2"></script>
 </body>
 </html>
