@@ -65,7 +65,7 @@
 
     // ---------------------------------------------------------------- estado
     const estado = {
-        base: null, vagas: {}, oficiais: {}, mencoes: {}, local: lerLocal(),
+        base: null, edital: null, vagas: {}, oficiais: {}, mencoes: {}, local: lerLocal(),
         cargo: null, busca: '', modalidade: 'todas', situacao: 'todos', soConvocados: false, limite: LOTE,
     };
 
@@ -113,10 +113,18 @@
 
     // --------------------------------------------------------------- cálculo
     function cotas(cargo) {
-        const cfg = estado.vagas[cargo.codigo];
-        if (!cfg || !cfg.imediatas) return null;
+        const cfg = estado.vagas[cargo.codigo] || {};
+        const ed = infoEdital(cargo.codigo);
         const q = { AC: 0, PPP: 0, PCD: 0, IND: 0 };
         const explicito = ORDEM_MODS.some((m) => Number.isFinite(cfg[m.toLowerCase()]));
+        if (!explicito && ed && ed.vagas) {
+            // Vagas do Anexo VI do Edital 01/2025 (já com retificações publicadas)
+            for (const m of ORDEM_MODS) q[m] = Number(ed.vagas[m.toLowerCase()]) || 0;
+            q.total = ORDEM_MODS.reduce((s, m) => s + q[m], 0);
+            q.fonte = ed.fonte_vagas || '';
+            return q;
+        }
+        if (!explicito && !cfg.imediatas) return null;
         if (explicito) {
             for (const m of ORDEM_MODS) q[m] = Number(cfg[m.toLowerCase()]) || 0;
         } else {
@@ -124,7 +132,12 @@
             for (const e of cargo.lista) if (e.o <= cfg.imediatas) q[e.m] = (q[e.m] || 0) + 1;
         }
         q.total = ORDEM_MODS.reduce((s, m) => s + q[m], 0);
+        q.fonte = cfg.fonte || 'data/vagas.json';
         return q;
+    }
+
+    function infoEdital(codigo) {
+        return (estado.edital && estado.edital.cargos && estado.edital.cargos[codigo]) || null;
     }
 
     /**
@@ -208,6 +221,7 @@
 
     function resumoCotas(q) {
         if (!q) return 'Não cadastradas';
+        if (!q.total) return 'Somente cadastro reserva';
         return ORDEM_MODS.filter((m) => q[m]).map((m) => `${q[m]} ${MOD[m].curto}`).join(' • ');
     }
 
@@ -392,8 +406,11 @@
         $('#tituloQuadro').textContent = `Quadro de Convocações e Reposições — Cargo ${cargo.codigo} (${cargo.nome})`;
         const f = estado.base.fonte;
         $('#subtituloQuadro').textContent = `Cód. ${cargo.codigo} • ${f.diario}${f.data ? ` (${f.data.split('-').reverse().join('/')})` : ''}${cargo.paginas ? ` • págs. ${cargo.paginas[0]}–${cargo.paginas[1]}` : ''} • Clique no nome ou inscrição para copiar`;
-        $('#badgeQuadro').textContent = q ? `${q.total} Imediatas (${resumoCotas(q)})${cfg.convocados ? ` • ${Math.max(0, cfg.convocados - q.total)} CR` : ''}` : `${cargo.lista.length} na lista de alternância`;
-        if (cfg.fonte) $('#badgeQuadro').title = `Vagas: ${cfg.fonte}`;
+        $('#badgeQuadro').textContent = q
+            ? (q.total ? `${q.total} Imediatas (${resumoCotas(q)})${cfg.convocados ? ` • ${Math.max(0, cfg.convocados - q.total)} CR` : ''}` : 'Somente cadastro reserva')
+            : `${cargo.lista.length} na lista de alternância`;
+        $('#badgeQuadro').title = q && q.fonte ? `Vagas: ${q.fonte}` : '';
+        renderEdital(q);
 
         const wrap = $('#wrapConvocados');
         wrap.classList.toggle('hidden', !cfg.convocados);
@@ -417,6 +434,59 @@
             dados.set('cargo', cargo.codigo);
             history.replaceState(null, '', `${location.pathname}?${dados.toString()}`);
         }
+    }
+
+    // ------------------------------------------------- painel do edital
+    const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const dataBR = (iso) => iso ? iso.split('-').reverse().join('/') : '';
+
+    function renderEdital(q) {
+        const painel = $('#painelEdital');
+        const ed = infoEdital(estado.cargo.codigo);
+        if (!estado.edital || !ed) { painel.classList.add('hidden'); return; }
+        const itens = [];
+        const item = (icone, titulo, valor, sub) => itens.push(`<div class="min-w-0">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"><i class="fa-solid ${icone} mr-1"></i>${titulo}</div>
+            <div class="mt-0.5 text-sm font-semibold text-slate-800 dark:text-slate-100">${valor}</div>
+            ${sub ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${sub}</div>` : ''}</div>`);
+
+        item('fa-graduation-cap', 'Nível', esc(ed.nivel || '—'));
+        if (ed.remuneracao && ed.remuneracao.inicial) {
+            const r = ed.remuneracao;
+            item('fa-money-bill-wave', 'Remuneração inicial', brl(r.inicial),
+                r.base && r.encargos ? `Salário base ${brl(r.base)} + encargos ${brl(r.encargos)}` : '');
+        }
+        if (q) {
+            const v = ed.vagas_edital;
+            const mudou = v && ed.vagas && v.total === ed.vagas.total && ['ac', 'pcd', 'ppp', 'ind'].some((k) => v[k] !== ed.vagas[k]);
+            const original = mudou ? `Original: ${ORDEM_MODS.filter((m) => v[m.toLowerCase()]).map((m) => `${v[m.toLowerCase()]} ${MOD[m].curto}`).join(' • ')}. ` : '';
+            item('fa-chair', 'Vagas do edital', `${q.total ? `${q.total} (${esc(resumoCotas(q))})` : 'Nenhuma imediata'} + cadastro reserva`,
+                esc(original + (q.fonte || '')));
+        }
+        if (ed.limite_habilitados) {
+            const l = ed.limite_habilitados;
+            const txt = ORDEM_MODS.filter((m) => l[m.toLowerCase()]).map((m) => `${MOD[m].curto} até ${l[m.toLowerCase()]}ª`).join(' • ');
+            item('fa-filter', 'Limite de habilitados', esc(txt || '—'), 'Candidatos mais bem classificados considerados habilitados, por lista (Edital 01/2025)');
+        }
+        const pct = estado.edital.reservas_pct || {};
+        if (pct.pcd || pct.ppp || pct.ind) {
+            item('fa-scale-balanced', 'Reserva de vagas', esc([pct.pcd && `PCD ${pct.pcd}%`, pct.ppp && `Negros ${pct.ppp}%`, pct.ind && `Indígenas ${pct.ind}%`].filter(Boolean).join(' • ')),
+                'Inclui as vagas que surgirem na validade do concurso');
+        }
+        const hom = estado.base.fonte.data;
+        const anos = estado.edital.validade_anos;
+        if (hom && anos) {
+            const d = new Date(hom + 'T12:00:00');
+            const fim = new Date(d); fim.setFullYear(d.getFullYear() + anos);
+            const prorr = new Date(d); prorr.setFullYear(d.getFullYear() + 2 * anos);
+            const iso = (x) => x.toISOString().slice(0, 10);
+            item('fa-hourglass-half', 'Validade do concurso', `Até ${dataBR(iso(fim))}`,
+                `${anos} anos da homologação (${dataBR(hom)}), prorrogável até ${dataBR(iso(prorr))}`);
+        }
+        $('#painelEditalItens').innerHTML = itens.join('');
+        const f = estado.edital.fonte || {};
+        $('#painelEditalFonte').innerHTML = `${esc(f.edital || 'Edital')} • ${esc(f.diario || '')}${f.data ? ` (${esc(dataBR(f.data))})` : ''}${f.arquivo ? ` • <a class="underline hover:text-institucional-600" href="${esc(f.arquivo)}" target="_blank" rel="noopener">abrir PDF</a>` : ''}`;
+        painel.classList.remove('hidden');
     }
 
     // ---------------------------------------------------------------- eventos
@@ -491,13 +561,15 @@
     // ------------------------------------------------------------------ início
     async function iniciar() {
         try {
-            const [base, vagas, manual, auto] = await Promise.all([
+            const [base, edital, vagas, manual, auto] = await Promise.all([
                 carregarJSON('data/nomeacoes.json'),
+                carregarJSON('data/edital.json', null),
                 carregarJSON('data/vagas.json', {}),
                 carregarJSON('data/situacoes.json', { situacoes: [] }),
                 carregarJSON('data/situacoes_auto.json', { situacoes: [] }),
             ]);
             estado.base = base;
+            estado.edital = edital;
             estado.vagas = vagas || {};
             estado.oficiais = montarOficiais(manual, auto);
         } catch (e) {

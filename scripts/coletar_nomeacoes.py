@@ -71,9 +71,9 @@ RE_CARGO = re.compile(r"CARGO/ÁREA/ESPECIALIDADE:\s*(\d{2})\s*-\s*(.+)")
 RE_LINHA_CLASS = re.compile(
     r"^\s*(\d{7}[a-k])\s+(.+?)\s+(\d+\.\d{2})\s+(\d+)\s*$"
 )
-RE_EDICAO = re.compile(r"Diário Oficial ALEMS n\.\s*(\d+)", re.I)
+RE_EDICAO = re.compile(r"Diário\s*Oficial\s*ALEMS\s*n\.\s*(\d+)", re.I)
 RE_PAGINA = re.compile(r"Página\s+(\d+)|^\s*(\d{1,4})\s*\n")
-RE_DATA = re.compile(r"(\d{1,2}) DE ([A-ZÇ]+) DE (\d{4})")
+RE_DATA = re.compile(r"(\d{1,2})\s*DE\s*([A-ZÇ]+?)\s*DE\s*(\d{4})")
 MESES = {m: i for i, m in enumerate(
     ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO",
      "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"], start=1)}
@@ -395,6 +395,166 @@ def _desambiguar(encontrados: list[tuple[str, dict]], bloco: str, base: dict) ->
 
 
 # --------------------------------------------------------------------------
+# 4. Edital de abertura (Anexo VI – vagas) e retificações de vagas
+#    Obs.: a ORDEM de nomeação vem exclusivamente da homologação (Anexo III do
+#    Edital 23/2026). Do edital de abertura usamos apenas a quantidade de vagas
+#    e informações complementares.
+# --------------------------------------------------------------------------
+RE_TOKEN_VAGA = re.compile(r"^(\d+|-+)$")
+RE_BARREIRA = re.compile(r"(\d+)ª\s*posição|---")
+RE_EDITAL_NUM = re.compile(r"EDITAL\s*N[º°o.]*\s*(\d+/\d{4})", re.I)
+
+
+def _sem_espaco(txt: str) -> str:
+    return re.sub(r"\s+", "", txt or "")
+
+
+def _reais(valor: str) -> float:
+    return float(valor.replace(".", "").replace(",", "."))
+
+
+def _linha_vagas(linha: str) -> tuple[str, dict] | None:
+    """'25 11 1 3 -'  ->  ('25', {ac:11, pcd:1, ppp:3, ind:0})  (colunas do Anexo VI)."""
+    toks = linha.split()
+    if len(toks) < 5 or not re.fullmatch(r"\d{2}", toks[0]) or not 1 <= int(toks[0]) <= 99:
+        return None
+    ult = toks[-4:]
+    if not all(RE_TOKEN_VAGA.match(t) for t in ult):
+        return None
+    ac, pcd, ppp, ind = (int(t) if t.isdigit() else 0 for t in ult)
+    return toks[0], {"ac": ac, "pcd": pcd, "ppp": ppp, "ind": ind, "total": ac + pcd + ppp + ind}
+
+
+def ler_edital(caminho: Path) -> dict:
+    log(f"Lendo edital de abertura: {caminho.relative_to(RAIZ)}")
+    vagas: dict[str, dict] = {}
+    barreira: dict[str, dict] = {}
+    valores_rem: dict[str, list[float]] = {}
+    edicao = data_pub = None
+    validade = None
+    reservas = {}
+    em_quadro = False
+    with pdfplumber.open(caminho) as pdf:
+        for page in pdf.pages:
+            texto = page.extract_text() or ""
+            junto = _sem_espaco(texto)
+            ed, _ = info_pagina(texto)
+            if ed and not edicao:
+                edicao = ed
+            if not data_pub:
+                m = RE_DATA.search(texto)
+                if m and m.group(2) in MESES:
+                    data_pub = date(int(m.group(3)), MESES[m.group(2)], int(m.group(1))).isoformat()
+
+            for chave, rx in (("inicial", r"RemuneraçãoInicial:R\$([\d.]+,\d{2})"),
+                              ("base", r"SalárioBasedeR\$([\d.]+,\d{2})"),
+                              ("encargos", r"EncargosdoCargodeR\$([\d.]+,\d{2})")):
+                valores_rem.setdefault(chave, []).extend(_reais(v) for v in re.findall(rx, junto))
+            mv = re.search(r"validadede(\d+)\((\w+)\)anos", junto)
+            if mv and not validade:
+                validade = int(mv.group(1))
+            for chave, rx in (("pcd", r"percen\S{0,3}ualde(\d+)%"), ("ppp", r"negros\(pre\S{0,3}osepardos\)(\d+)%"),
+                              ("ind", r"indígenas(\d+)%")):
+                mr = re.search(rx, junto)
+                if mr and chave not in reservas:
+                    reservas[chave] = int(mr.group(1))
+
+            if "QUADROSDEDISTRIBUI" in junto:
+                em_quadro = True
+            for linha in texto.splitlines():
+                if em_quadro and ("ANEXOVII" in _sem_espaco(linha) or "CRONOGRAMA" in linha):
+                    em_quadro = False
+                if em_quadro:
+                    r = _linha_vagas(linha)
+                    if r:
+                        vagas[r[0]] = r[1]
+                if "posição" in linha and re.match(r"^\s*\d{2}\b", linha):
+                    pos = [int(x) if x else None for x in RE_BARREIRA.findall(linha)]
+                    if len(pos) == 4:
+                        barreira[linha.split()[0]] = dict(zip(("ac", "pcd", "ppp", "ind"), pos))
+    # 1º bloco = Analista (superior), 2º = Técnico (médio), na ordem do edital
+    remuneracao = [dict(zip(valores_rem, vals)) for vals in zip(*valores_rem.values())] if valores_rem else []
+    log(f"  vagas de {len(vagas)} cargos; limite de habilitados de {len(barreira)} cargos")
+    return {"edicao": edicao, "data": data_pub, "vagas": vagas, "barreira": barreira,
+            "remuneracao": remuneracao, "validade_anos": validade, "reservas_pct": reservas}
+
+
+def ler_retificacoes_vagas(pdfs: list[Path]) -> dict[str, dict]:
+    """Procura editais que retificam a distribuição de vagas (ex.: Edital 22/2026)."""
+    achados: dict[str, dict] = {}
+    for caminho in pdfs:
+        try:
+            pdf = pdfplumber.open(caminho)
+        except Exception as e:
+            log(f"  ! não foi possível ler {caminho.name}: {e}")
+            continue
+        with pdf:
+            for page in pdf.pages:
+                texto = page.extract_text() or ""
+                junto = _sem_espaco(texto).upper()
+                if "RETIFICA" not in junto or "DISTRIBUIÇÃODEVAGAS" not in junto:
+                    continue
+                ed, pg = info_pagina(texto)
+                num = RE_EDITAL_NUM.search(texto)
+                for linha in texto.splitlines():
+                    r = _linha_vagas(linha)
+                    if r:
+                        achados[r[0]] = {**r[1], "fonte": f"Edital nº {num.group(1) if num else '?'} "
+                                                          f"(DO ALEMS n. {ed or '?'}, pág. {pg or '?'})",
+                                         "_ordem": (ed or 0, pg or 0)}
+    # Mantém a retificação mais recente de cada cargo
+    return achados
+
+
+def gerar_edital(base: dict, hom: Path) -> None:
+    cfg = ler_config()
+    rel = cfg.get("arquivo_edital", "publicacoes/Edital01-2025.pdf")
+    caminho = (RAIZ / rel).resolve()
+    if RAIZ not in caminho.parents or not caminho.exists():
+        log(f"Edital de abertura não encontrado ({rel}); data/edital.json não atualizado.")
+        return
+    ed = ler_edital(caminho)
+    pdfs = [hom] + (sorted(DIARIO_DIR.glob("*.pdf")) if DIARIO_DIR.exists() else [])
+    retif = ler_retificacoes_vagas(pdfs)
+    fonte_ed = f"Edital nº 01/2025 – Anexo VI (DO ALEMS n. {ed['edicao']})"
+
+    niveis = {"ANALISTA": 0, "TECNICO": 1}
+    cargos = {}
+    for c in base["cargos"].values():
+        cod = c["codigo"]
+        nivel = "TECNICO" if normalizar(c["nome"]).startswith("TECNICO") else "ANALISTA"
+        v = ed["vagas"].get(cod)
+        item = {"nivel": "Técnico Legislativo – Ensino Médio" if nivel == "TECNICO"
+                else "Analista Legislativo – Ensino Superior",
+                "cadastro_reserva": True}
+        if v:
+            item["vagas_edital"] = v
+            item["vagas"] = dict(v)
+            item["fonte_vagas"] = fonte_ed
+        if cod in retif:
+            r = {k: val for k, val in retif[cod].items() if not k.startswith("_")}
+            item["vagas"] = {k: r[k] for k in ("ac", "pcd", "ppp", "ind", "total")}
+            item["fonte_vagas"] = f"{r['fonte']} – retifica o Anexo VI"
+        if cod in ed["barreira"]:
+            item["limite_habilitados"] = ed["barreira"][cod]
+        rem = ed["remuneracao"]
+        if len(rem) > niveis[nivel]:
+            item["remuneracao"] = rem[niveis[nivel]]
+        cargos[cod] = item
+
+    saida = {
+        "fonte": {"edital": "Edital nº 01/2025 (abertura)", "diario": f"Diário Oficial ALEMS n. {ed['edicao']}",
+                  "data": ed["data"], "arquivo": rel},
+        "validade_anos": ed["validade_anos"],
+        "reservas_pct": ed["reservas_pct"],
+        "gerado_em": date.today().isoformat(),
+        "cargos": cargos,
+    }
+    _gravar_se_mudou(DADOS / "edital.json", json.dumps(saida, ensure_ascii=False, indent=1) + "\n",
+                     ignorar="gerado_em")
+
+
+# --------------------------------------------------------------------------
 def localizar_homologacao() -> Path:
     cfg = ler_config()
     rel = cfg.get("arquivo_homologacao", "publicacoes/Diversos06.pdf")
@@ -422,6 +582,8 @@ def processar() -> None:
     destino = DADOS / "nomeacoes.json"
     novo = json.dumps(saida, ensure_ascii=False, separators=(",", ":"))
     _gravar_se_mudou(destino, novo, ignorar="gerado_em")
+
+    gerar_edital(base, hom)
 
     situacoes = varrer_diarios(base, hom)
     _gravar_se_mudou(DADOS / "situacoes_auto.json",

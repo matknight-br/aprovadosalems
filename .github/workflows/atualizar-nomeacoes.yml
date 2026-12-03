@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "publicacoes/Diversos06.pdf"
+      - "publicacoes/Edital01-2025.pdf"
       - "publicacoes/diario/**"
       - "scripts/coletar_nomeacoes.py"
 

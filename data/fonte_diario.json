@@ -1,10 +1,13 @@
 {
   "_leia_me": "Configuração do coletor automático. Preencha url_modelo_edicao (use {numero} no lugar do número da edição) OU url_listagem (página com links .pdf das edições) com o endereço oficial do Diário Oficial ALEMS. Também é possível definir as variáveis ALEMS_DO_URL_TEMPLATE / ALEMS_DO_LISTING_URL nas Variables do repositório no GitHub.",
   "arquivo_homologacao": "publicacoes/Diversos06.pdf",
+  "arquivo_edital": "publicacoes/Edital01-2025.pdf",
   "url_modelo_edicao": "",
   "url_listagem": "",
   "ultima_edicao": 3190,
   "max_falhas_consecutivas": 5,
   "max_por_execucao": 30,
-  "edicoes_processadas": ["3190"]
+  "edicoes_processadas": [
+    "3190"
+  ]
 }
