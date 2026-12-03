@@ -26,6 +26,7 @@ document.write(`
                                 <a href="/lei6279" class="block px-4 py-3 text-sm font-medium text-white md:text-slate-700 md:dark:text-slate-200 hover:bg-institucional-700 md:hover:bg-slate-100 md:dark:hover:bg-slate-700 transition-colors"><i class="fa-solid fa-book-open w-5 text-center mr-2 text-emerald-400 md:text-emerald-600"></i> Lei 6.279</a>
                                 <a href="/planilha" class="block px-4 py-3 text-sm font-medium text-white md:text-slate-700 md:dark:text-slate-200 hover:bg-institucional-700 md:hover:bg-slate-100 md:dark:hover:bg-slate-700 transition-colors"><i class="fa-solid fa-list-ol w-5 text-center mr-2 text-blue-400 md:text-blue-600"></i> Aprovados</a>
                                 <a href="/ocupacao" class="block px-4 py-3 text-sm font-medium text-white md:text-slate-700 md:dark:text-slate-200 hover:bg-institucional-700 md:hover:bg-slate-100 md:dark:hover:bg-slate-700 transition-colors"><i class="fa-solid fa-users-viewfinder w-5 text-center mr-2 text-amber-400 md:text-amber-600"></i> Ocupação Ativa</a>
+                                <a href="/nomeacoes" class="block px-4 py-3 text-sm font-medium text-white md:text-slate-700 md:dark:text-slate-200 hover:bg-institucional-700 md:hover:bg-slate-100 md:dark:hover:bg-slate-700 transition-colors"><i class="fa-solid fa-user-check w-5 text-center mr-2 text-indigo-400 md:text-indigo-600"></i> Nomeações</a>
                             </div>
                         </div>
 
