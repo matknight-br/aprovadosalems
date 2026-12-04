@@ -140,77 +140,104 @@
         return (estado.edital && estado.edital.cargos && estado.edital.cargos[codigo]) || null;
     }
 
+    const convocado = (st) => !!st && ['nomeado', 'posse', 'exercicio', 'assumiu'].includes(st.status);
+
     /**
-     * Distribui as vagas imediatas seguindo a ordem de nomeação.
-     * - candidato já convocado em outra lista: a linha repetida é "pulada";
-     * - desistência / sem efeito: sai da fila e a vaga vai ao próximo da mesma modalidade;
-     * - final de fila: vai para o fim da lista;
-     * - vaga reservada sem candidatos remanescentes reverte para a ampla concorrência.
+     * Ocupação das cadeiras (substituição direta por modalidade).
+     *
+     * Cada linha da lista de alternância é uma CADEIRA fixa: a Ordem e a modalidade
+     * (AC / PPP / PCD / IND) não mudam; muda apenas quem a ocupa.
+     *  1. Cadeiras imediatas = as primeiras N cadeiras de cada modalidade (N = vagas
+     *     do edital). Vaga reservada sem linha correspondente na lista passa à AC.
+     *  2. Titular ativo de cadeira imediata (ou já convocado: nomeado/posse/exercício/
+     *     assumiu) permanece nela.
+     *  3. Cadeira imediata/convocada que ficou vaga (desistência, não assunção, sem
+     *     efeito, final de fila ou titular já convocado por outra lista) é ocupada pelo
+     *     PRÓXIMO candidato disponível do cadastro reserva DA MESMA MODALIDADE, que sai
+     *     da sua posição no CR. Cota sem remanescentes reverte para a AC.
+     *  4. Demais cadeiras (CR): os candidatos restantes de cada modalidade sobem em
+     *     cascata, na ordem, para as cadeiras daquela modalidade.
+     *  - Final de fila: o candidato vai para o fim da fila da sua modalidade.
      */
     function distribuir(cargo, q, comSituacoes) {
         const st = (i) => (comSituacoes ? situacao(i) : null);
-        const seq = cargo.lista.filter((e) => !noFinal(st(e.i))).concat(cargo.lista.filter((e) => noFinal(st(e.i))));
-        const assento = new Map();   // ordem -> {mod, idx}
-        const pessoa = new Map();    // inscrição -> ordem em que foi convocada
-        const usados = { AC: 0, PPP: 0, PCD: 0, IND: 0 };
-        const quota = Object.assign({}, q || { AC: 0, PPP: 0, PCD: 0, IND: 0 });
+        const linhas = cargo.lista.slice().sort((a, b) => a.o - b.o);
+        const porMod = { AC: [], PPP: [], PCD: [], IND: [] };
+        for (const e of linhas) (porMod[e.m] = porMod[e.m] || []).push(e);
 
-        const passar = (somente) => {
-            for (const e of seq) {
-                if (somente && e.m !== somente) continue;
-                if (assento.has(e.o) || pessoa.has(e.i) || inativo(st(e.i))) continue;
-                if (usados[e.m] < quota[e.m]) {
-                    usados[e.m] += 1;
-                    assento.set(e.o, { mod: e.m, idx: usados[e.m] });
-                    pessoa.set(e.i, e.o);
-                }
-            }
-        };
-        passar(null);
-        const sobra = ['PPP', 'PCD', 'IND'].reduce((s, m) => s + Math.max(0, quota[m] - usados[m]), 0);
-        if (sobra > 0 && q) { quota.AC += sobra; passar('AC'); }
-
-        // Fila do cadastro reserva por modalidade
-        const fila = new Map();
-        const pos = { AC: 0, PPP: 0, PCD: 0, IND: 0 };
-        for (const e of seq) {
-            if (assento.has(e.o) || pessoa.has(e.i) || inativo(st(e.i))) continue;
-            pos[e.m] += 1;
-            fila.set(e.o, pos[e.m]);
+        // 1. cadeiras imediatas
+        const quota = Object.assign({ AC: 0, PPP: 0, PCD: 0, IND: 0 }, q || {});
+        const nImed = {};
+        let extraAC = 0;
+        for (const m of ORDEM_MODS) {
+            if (m === 'AC') continue;
+            nImed[m] = Math.min(quota[m] || 0, porMod[m].length);
+            extraAC += (quota[m] || 0) - nImed[m];
         }
-        return { assento, pessoa, fila, quota };
+        nImed.AC = Math.min((quota.AC || 0) + extraAC, porMod.AC.length);
+        const imediata = new Set();
+        for (const m of ORDEM_MODS) porMod[m].slice(0, nImed[m]).forEach((e) => imediata.add(e.o));
+
+        // 2. titulares que permanecem
+        const ocup = new Map();     // ordem da cadeira -> linha de origem do ocupante
+        const sentado = new Map();  // inscrição -> ordem da cadeira ocupada
+        const fixa = new Set();     // cadeiras imediatas ou de titular já convocado
+        for (const e of linhas) {
+            const s = st(e.i);
+            const ativo = !inativo(s) && !noFinal(s) && !sentado.has(e.i);
+            if (imediata.has(e.o) || (convocado(s) && ativo)) fixa.add(e.o);
+            if (fixa.has(e.o) && ativo) { ocup.set(e.o, e); sentado.set(e.i, e.o); }
+        }
+
+        // filas por modalidade (ordem original; final de fila ao fim)
+        const pool = {}, ptr = {};
+        for (const m of Object.keys(porMod)) {
+            pool[m] = porMod[m].filter((e) => !inativo(st(e.i)) && !noFinal(st(e.i)))
+                .concat(porMod[m].filter((e) => noFinal(st(e.i))));
+            ptr[m] = 0;
+        }
+        const proximo = (m) => {
+            const P = pool[m] || [];
+            while (ptr[m] < P.length && sentado.has(P[ptr[m]].i)) ptr[m] += 1;
+            return ptr[m] < P.length ? P[ptr[m]++] : null;
+        };
+        const ocupar = (o, c) => { ocup.set(o, c); sentado.set(c.i, o); };
+
+        // 3. cadeiras imediatas/convocadas vagas: próximo da mesma modalidade
+        const revertida = new Set();
+        for (const e of linhas) {
+            if (!fixa.has(e.o) || ocup.has(e.o)) continue;
+            let c = proximo(e.m);
+            if (!c && e.m !== 'AC' && imediata.has(e.o)) { c = proximo('AC'); if (c) revertida.add(e.o); }
+            if (c) ocupar(e.o, c);
+        }
+        // 4. cadastro reserva: cascata dentro da modalidade
+        for (const e of linhas) {
+            if (fixa.has(e.o)) continue;
+            const c = proximo(e.m);
+            if (c) ocupar(e.o, c);
+        }
+
+        // posições atuais: kª vaga imediata da modalidade / kº na fila do CR da modalidade
+        const posImed = new Map(), posCR = new Map(), ci = {}, cr = {};
+        for (const e of linhas) {
+            if (imediata.has(e.o)) { ci[e.m] = (ci[e.m] || 0) + 1; posImed.set(e.o, ci[e.m]); }
+            else if (ocup.has(e.o) && !fixa.has(e.o)) { cr[e.m] = (cr[e.m] || 0) + 1; posCR.set(e.o, cr[e.m]); }
+        }
+        return { ocup, sentado, imediata, fixa, revertida, nImed, posImed, posCR };
     }
 
     function calcular() {
         const cargo = estado.cargo;
         const q = cotas(cargo);
-        const base = distribuir(cargo, q, false);
         const atual = distribuir(cargo, q, true);
-
-        // Vagas desocupadas (estavam no quadro inicial e saíram) -> reposições
         const porOrdem = new Map(cargo.lista.map((e) => [e.o, e]));
-        const saidas = [...base.assento.keys()].filter((o) => !atual.assento.has(o)).sort((a, b) => a - b);
-        const entradas = [...atual.assento.keys()].filter((o) => !base.assento.has(o)).sort((a, b) => a - b);
-        const reposPara = new Map(); // ordem que saiu -> ordem que entrou
-        const reposDe = new Map();   // ordem que entrou -> ordem que saiu
-        const livres = entradas.slice();
-        for (const o of saidas) {
-            const m = porOrdem.get(o).m;
-            let i = livres.findIndex((x) => porOrdem.get(x).m === m);
-            if (i < 0) i = livres.findIndex((x) => porOrdem.get(x).m === 'AC');
-            if (i < 0) i = 0;
-            if (livres[i] !== undefined) {
-                reposPara.set(o, livres[i]);
-                reposDe.set(livres[i], o);
-                livres.splice(i, 1);
-            }
+        let reposicoes = 0;
+        for (const o of atual.fixa) {
+            const c = atual.ocup.get(o);
+            if (c && c.o !== o) reposicoes += 1;
         }
-        // Linhas cuja vaga saiu porque o próprio candidato foi convocado por outra lista
-        for (const o of saidas) {
-            const e = porOrdem.get(o);
-            if (atual.pessoa.has(e.i) && !reposPara.has(o)) reposPara.set(o, null);
-        }
-        return { q, base, atual, reposPara, reposDe, porOrdem };
+        return { q, atual, porOrdem, reposicoes };
     }
 
     // ------------------------------------------------------------- renderização
@@ -248,25 +275,25 @@
         if (!entradas.length) return null;
         const pessoa = entradas[0];
         const st = situacao(insc);
+        const A = calc.atual;
+        const cad = A.sentado.get(insc);
         let msg;
-        if (calc.atual.pessoa.has(insc)) {
-            const o = calc.atual.pessoa.get(insc);
-            const a = calc.atual.assento.get(o);
-            msg = `Dentro das vagas imediatas (${a.idx}ª/${calc.atual.quota[a.mod]} ${MOD[a.mod].curto})`;
-        } else if (inativo(st)) {
+        if (inativo(st)) {
             msg = ROTULO_STATUS[st.status];
-        } else if (!calc.q) {
-            msg = 'Vagas imediatas deste cargo ainda não cadastradas';
+        } else if (cad === undefined) {
+            msg = 'Sem cadeira disponível na lista';
         } else {
-            let melhor = null;
-            for (const e of entradas) {
-                const p = calc.atual.fila.get(e.o);
-                if (p && (!melhor || p < melhor.p)) melhor = { p, m: e.m };
+            const m = calc.porOrdem.get(cad).m;
+            if (A.imediata.has(cad)) msg = `Vaga imediata: cadeira ${ord(cad)} (${A.posImed.get(cad)}ª/${A.nImed[m]} ${MOD[m].curto})`;
+            else if (A.fixa.has(cad)) msg = `Convocado(a) do CR: cadeira ${ord(cad)} (${MOD[m].curto})`;
+            else if (!calc.q) msg = `Cadeira ${ord(cad)} • vagas imediatas deste cargo ainda não cadastradas`;
+            else {
+                const p = A.posCR.get(cad);
+                msg = `Cadeira ${ord(cad)} • ${p}º no CR ${MOD[m].curto} — faltam ${plural(p, 'saída', 'saídas')}`;
             }
-            msg = melhor ? `Faltam ${plural(melhor.p, 'saída imediata', 'saídas imediatas')} na ${MOD[melhor.m].curto}` : '—';
         }
         const ordens = entradas.map((e) => e.o).join(' / ');
-        return { titulo: `Alvo: ${pessoa.n.split(' ').slice(0, 2).join(' ')}`, valor: `Ordem ${ordens} • ${pessoa.i}`, sub: msg };
+        return { titulo: `Alvo: ${pessoa.n.split(' ').slice(0, 2).join(' ')}`, valor: `Ordem original ${ordens} • ${pessoa.i}`, sub: msg };
     }
 
     function renderCards(calc) {
@@ -292,7 +319,7 @@
             card('Cadastro de reserva', q ? Math.max(0, (convocados || distintos) - q.total) : distintos,
                 convocados ? 'Demais convocados (CR)' : 'Demais classificados (CR)', 'neutro'),
             card('Assumiram / Exercício', sit.assumiu,
-                `${sit.nomeado} nomeado(s) aguardando • ${calc.reposDe.size} reposição(ões)`, 'azul'),
+                `${sit.nomeado} nomeado(s) aguardando • ${calc.reposicoes} reposição(ões)`, 'azul'),
             card('Desist. / Final fila', sit.desist + sit.final, `${sit.desist} desist. • ${sit.final} final fila`, 'vermelho'),
             alvo ? card(esc(alvo.titulo), esc(alvo.valor), esc(alvo.sub), 'indigo')
                  : card('Alvo', '—', 'Clique em <i class="fa-solid fa-crosshairs"></i> ALVO em uma linha para acompanhar um candidato', 'indigo'),
@@ -300,26 +327,26 @@
     }
 
     function enquadramento(e, calc) {
-        const a = calc.atual.assento.get(e.o);
-        const st = situacao(e.i);
-        if (a) {
-            const de = calc.reposDe.get(e.o);
-            const base = `Vaga Imediata (${a.idx}ª/${calc.atual.quota[a.mod]} ${MOD[a.mod].curto})`;
-            if (de !== undefined) {
-                return `<span class="inline-block rounded-md border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-700 px-2.5 py-1 text-xs font-bold">Reposição • ${esc(base)}</span>
-                        <div class="text-[11px] text-slate-500 mt-1">na vaga da Ordem ${de}</div>`;
-            }
-            return `<span class="inline-block rounded-md border border-blue-300 bg-blue-50 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200 dark:border-blue-700 px-2.5 py-1 text-xs font-bold">${esc(base)}</span>`;
+        const A = calc.atual;
+        const c = A.ocup.get(e.o);
+        const selo = (cls, txt) => `<span class="inline-block rounded-md border px-2.5 py-1 text-xs font-bold ${cls}">${esc(txt)}</span>`;
+        const VERDE = 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-700';
+        const AZUL = 'border-blue-300 bg-blue-50 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200 dark:border-blue-700';
+        const NEUTRO = 'border-slate-200 bg-white text-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 font-semibold';
+        if (!c) {
+            return `<span class="text-xs font-semibold text-slate-500">Sem candidato remanescente nesta modalidade</span>`;
         }
-        if (inativo(st)) return `<span class="text-xs font-semibold text-slate-500">Fora da fila</span>`;
-        const outra = calc.atual.pessoa.get(e.i);
-        if (outra !== undefined && outra !== e.o) {
-            const m = calc.porOrdem.get(outra).m;
-            return `<span class="inline-block rounded-md border border-slate-300 bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600 px-2.5 py-1 text-xs font-semibold">Convocado(a) na Ordem ${outra} (${MOD[m].curto})</span>`;
+        const troca = c.o !== e.o;
+        if (A.imediata.has(e.o)) {
+            const base = `Vaga Imediata (${A.posImed.get(e.o)}ª/${A.nImed[e.m]} ${MOD[e.m].curto})`;
+            const rev = A.revertida.has(e.o) ? '<div class="text-[11px] text-amber-600 mt-1">cota sem remanescentes: revertida à AC</div>' : '';
+            return (troca ? selo(VERDE, `Reposição • ${base}`) : selo(AZUL, base)) + rev;
         }
-        const p = calc.atual.fila.get(e.o);
+        if (A.fixa.has(e.o)) return selo(troca ? VERDE : AZUL, `${troca ? 'Reposição • ' : ''}Convocado(a) do CR (${MOD[e.m].curto})`);
+        const p = A.posCR.get(e.o);
         const rot = calc.q ? 'Cadastro Reserva' : 'Classificado(a)';
-        return `<span class="inline-block rounded-md border border-slate-200 bg-white text-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 px-2.5 py-1 text-xs font-semibold">${rot}${p ? ` • ${p}º na fila ${MOD[e.m].curto}` : ''}</span>${noFinal(st) ? '<div class="text-[11px] text-amber-600 mt-1">reposicionado(a) no final da fila</div>' : ''}`;
+        return selo(NEUTRO, `${rot}${p ? ` • ${p}º na fila ${MOD[e.m].curto}` : ''}`)
+            + (noFinal(situacao(c.i)) ? '<div class="text-[11px] text-amber-600 mt-1">reposicionado(a) no final da fila</div>' : '');
     }
 
     function acoes(e) {
@@ -333,65 +360,105 @@
         const fonte = of ? `<div class="text-[11px] text-slate-500 mt-0.5" title="${of.origem === 'auto' ? 'Detectado automaticamente no Diário Oficial — sujeito a conferência' : 'Conferido pela comissão'}">${esc(of.fonte)}${of.origem === 'auto' ? ' • auto' : ''}${sim ? ` • oficial: ${esc(ROTULO_STATUS[of.status])}` : ''}</div>` : '';
         const mencoes = estado.mencoes[`${estado.cargo.codigo}|${e.i.toLowerCase()}`];
         const alerta = mencoes ? `<div class="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5" title="Nome citado em ato do Diário Oficial sem identificação clara do cargo. Conferir.">⚠ Possível menção: ${esc(mencoes.join('; '))} (conferir)</div>` : '';
-        return `<div class="flex flex-wrap gap-1.5">${b('assumiu', 'Assumir')}${b('desistencia', 'Desistência')}${b('final_fila', 'Final de Fila')}${b('alvo', '<i class="fa-solid fa-crosshairs"></i> Alvo')}</div>
+        return `<div class="flex flex-wrap gap-1.5">${b('assumiu', 'Assumir')}${b('desistencia', 'Não assume / Desistência')}${b('final_fila', 'Final de Fila')}${b('alvo', '<i class="fa-solid fa-crosshairs"></i> Alvo')}</div>
                 <div class="mt-1.5 text-xs">${status}${fonte}${alerta}</div>`;
     }
 
+    // Categorias da cadeira para os filtros (ocupante atual + titular substituído)
     function categoria(e, calc) {
-        const s = situacao(e.i);
+        const A = calc.atual;
+        const c = A.ocup.get(e.o);
         const cats = new Set();
-        if (calc.atual.assento.has(e.o)) cats.add('imediata');
-        if (!s) cats.add('aguardando');
-        else if (['assumiu', 'posse', 'exercicio'].includes(s.status)) cats.add('assumiu');
-        else if (s.status === 'nomeado') { cats.add('nomeado'); cats.add('aguardando'); }
-        else if (s.status === 'final_fila') cats.add('final_fila');
-        else cats.add('desistencia');
+        if (A.imediata.has(e.o)) cats.add('imediata');
+        if (c) {
+            const s = situacao(c.i);
+            if (!s) cats.add('aguardando');
+            else if (['assumiu', 'posse', 'exercicio'].includes(s.status)) cats.add('assumiu');
+            else if (s.status === 'nomeado') { cats.add('nomeado'); cats.add('aguardando'); }
+            else if (s.status === 'final_fila') cats.add('final_fila');
+        }
+        if (!c || c.i !== e.i) {
+            const t = situacao(e.i);
+            if (inativo(t)) cats.add('desistencia');
+            else if (noFinal(t)) cats.add('final_fila');
+        }
         return cats;
     }
 
     function filtrar(calc) {
         const termo = norm(estado.busca);
         const cfg = estado.vagas[estado.cargo.codigo] || {};
+        const A = calc.atual;
         return estado.cargo.lista.filter((e) => {
-            if (estado.soConvocados && cfg.convocados && e.o > cfg.convocados && !calc.atual.assento.has(e.o)) return false;
+            if (estado.soConvocados && cfg.convocados && e.o > cfg.convocados && !A.fixa.has(e.o)) return false;
             if (estado.modalidade !== 'todas' && e.m !== estado.modalidade) return false;
             if (estado.situacao !== 'todos' && !categoria(e, calc).has(estado.situacao)) return false;
-            if (termo && !norm(e.n).includes(termo) && !e.i.toUpperCase().includes(termo)) return false;
+            if (termo) {
+                const c = A.ocup.get(e.o);
+                const bate = (x) => x && (norm(x.n).includes(termo) || x.i.toUpperCase().includes(termo));
+                if (!bate(c) && !bate(e)) return false;
+            }
             return true;
         });
     }
 
+    // Por que o titular original não ocupa mais a própria cadeira
+    function motivoTitular(e, calc) {
+        const t = situacao(e.i);
+        const onde = calc.atual.sentado.get(e.i);
+        if (inativo(t)) return esc(ROTULO_STATUS[t.status]);
+        if (onde !== undefined && onde !== e.o) {
+            const m = calc.porOrdem.get(onde).m;
+            const ir = `<button type="button" class="underline" data-ir="${onde}">${ord(onde)}</button>`;
+            if (noFinal(t)) return `final de fila → cadeira ${ir} (${MOD[m].curto})`;
+            if (m !== e.m) return `convocado(a) na cadeira ${ir} (${MOD[m].curto})`;
+            return `${onde < e.o ? 'subiu' : 'desceu'} para a cadeira ${ir}`;
+        }
+        if (noFinal(t)) return 'final de fila';
+        return 'fora da lista';
+    }
+
     function linha(e, calc) {
-        const st = situacao(e.i);
-        const fora = inativo(st) || noFinal(st);
-        const alvo = localCargo().alvo === e.i;
-        const nota = e.nf != null ? `Nota ${e.nf.toFixed(2).replace('.', ',')}` : '';
-        const clas = [e.cl ? `${e.cl}º na lista ${MOD[e.m].curto}` : '', e.cg && e.m !== 'AC' ? `${e.cg}º geral` : ''].filter(Boolean).join(' • ');
-        let html = `<tr class="${fora ? 'linha-inativa bg-slate-50 dark:bg-slate-900/40' : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'} ${alvo ? 'ring-2 ring-inset ring-indigo-400' : ''}" data-ordem="${e.o}">
+        const A = calc.atual;
+        const c = A.ocup.get(e.o);
+        const alvoInsc = localCargo().alvo;
+        const alvo = c && alvoInsc === c.i;
+        const vazia = !c;
+        const nota = c && c.nf != null ? `Nota ${c.nf.toFixed(2).replace('.', ',')}` : '';
+        const clas = c ? [c.cl ? `${c.cl}º na lista ${MOD[c.m].curto}` : '', c.cg && c.m !== 'AC' ? `${c.cg}º geral` : ''].filter(Boolean).join(' • ') : '';
+
+        let origem = '';
+        if (c && c.o !== e.o) {
+            const sobe = c.o > e.o;
+            origem = `<div class="text-[11px] mt-0.5 ${sobe ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-600'}">
+                <i class="fa-solid ${sobe ? 'fa-arrow-up' : 'fa-arrow-down'} mr-1"></i>${sobe ? 'Subiu' : 'Desceu'} da Ordem ${ord(c.o)}${c.m !== e.m ? ` (lista ${MOD[c.m].curto})` : ''}</div>`;
+        }
+        let titular = '';
+        if (!c || c.i !== e.i) {
+            const sim = localCargo().sim[e.i];
+            const desfazer = sim && sim !== 'assumiu'
+                ? ` <button type="button" class="btn-acao" data-acao="${esc(sim)}" data-insc="${esc(e.i)}" title="Desfazer a simulação local deste titular">desfazer</button>` : '';
+            const saiu = inativo(situacao(e.i));
+            titular = `<div class="text-[11px] text-slate-400 dark:text-slate-500 mt-1"><span class="${saiu ? 'line-through' : ''}">Titular original: ${esc(e.n)} (${esc(e.i)})</span> — ${motivoTitular(e, calc)}${desfazer}</div>`;
+        }
+
+        const candidato = c
+            ? `<span class="copiavel font-bold text-slate-900 dark:text-white" data-copiar="${esc(c.n)}" title="Copiar nome">${esc(c.n)}</span>
+               ${c.sj ? '<span class="ml-1 inline-block rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 px-1.5 py-0.5 text-[10px] font-bold uppercase">sub judice</span>' : ''}
+               <div class="text-[11px] text-slate-500">${esc([nota, clas].filter(Boolean).join(' • '))}</div>${origem}`
+            : '<span class="text-slate-400 italic">Cadeira sem ocupante</span>';
+
+        return `<tr class="${vazia ? 'linha-inativa bg-slate-50 dark:bg-slate-900/40' : (c.o !== e.o && A.fixa.has(e.o) ? 'bg-emerald-50/60 dark:bg-emerald-900/10' : 'hover:bg-slate-50 dark:hover:bg-slate-700/40')} ${alvo ? 'ring-2 ring-inset ring-indigo-400' : ''}" data-ordem="${e.o}">
             <td class="px-4 py-3 text-center align-middle">
                 <span class="inline-block rounded-md border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 px-2 py-1 text-xs font-extrabold">${ord(e.o)}</span>
                 <div class="text-[11px] text-slate-500 mt-1">Cód. ${esc(estado.cargo.codigo)}${e.p ? ` • pág. ${e.p}` : ''}</div>
             </td>
-            <td class="px-4 py-3 align-middle"><code class="copiavel text-xs font-semibold" data-copiar="${esc(e.i)}" title="Copiar inscrição">${esc(e.i)}</code></td>
-            <td class="px-4 py-3 align-middle">
-                <span class="copiavel font-bold text-slate-900 dark:text-white" data-copiar="${esc(e.n)}" title="Copiar nome">${esc(e.n)}</span>
-                ${e.sj ? '<span class="ml-1 inline-block rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 px-1.5 py-0.5 text-[10px] font-bold uppercase">sub judice</span>' : ''}
-                <div class="text-[11px] text-slate-500">${esc([nota, clas].filter(Boolean).join(' • '))}</div>
-            </td>
+            <td class="px-4 py-3 align-middle">${c ? `<code class="copiavel text-xs font-semibold" data-copiar="${esc(c.i)}" title="Copiar inscrição">${esc(c.i)}</code>` : '—'}</td>
+            <td class="px-4 py-3 align-middle">${candidato}${titular}</td>
             <td class="px-4 py-3 align-middle">${badgeMod(e.m)}<div class="text-[11px] text-slate-500 mt-1">${esc(MOD[e.m] ? (e.m === 'AC' ? 'Ampla Concorrência' : 'Vaga reservada') : '')}</div></td>
             <td class="px-4 py-3 align-middle">${enquadramento(e, calc)}</td>
-            <td class="px-4 py-3 align-middle manter">${acoes(e)}</td>
+            <td class="px-4 py-3 align-middle manter">${c ? acoes(c) : ''}</td>
         </tr>`;
-        if (calc.reposPara.has(e.o)) {
-            const novo = calc.reposPara.get(e.o);
-            const ent = novo != null ? calc.porOrdem.get(novo) : null;
-            html += `<tr class="bg-emerald-50/70 dark:bg-emerald-900/10"><td></td><td colspan="5" class="px-4 py-2 text-xs text-emerald-800 dark:text-emerald-300">
-                <i class="fa-solid fa-arrow-turn-up rotate-90 mr-2"></i>${ent
-                    ? `<strong>Reposição:</strong> Ordem ${ent.o} — <strong>${esc(ent.n)}</strong> (${esc(MOD[ent.m].curto)}) assume esta vaga imediata.`
-                    : 'Vaga redistribuída: candidato(a) convocado(a) por outra lista.'}
-                ${ent ? `<button type="button" class="ml-2 underline" data-ir="${ent.o}">ir para a linha</button>` : ''}</td></tr>`;
-        }
-        return html;
     }
 
     function render() {

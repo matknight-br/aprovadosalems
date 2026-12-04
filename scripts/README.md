@@ -53,6 +53,22 @@ ou algum candidato.
 Registre apenas dados já publicados oficialmente (nome/inscrição/ato) — nada de CPF,
 contato ou outro dado pessoal.
 
+## Regra de ocupação das cadeiras (`nomeacoes.js`)
+
+Cada linha da lista de alternância é uma **cadeira fixa**: Ordem e modalidade não mudam.
+
+1. Vagas imediatas = as primeiras N cadeiras de cada modalidade (N = vagas do edital).
+2. O titular ativo de uma cadeira imediata permanece nela. O mesmo vale para quem já
+   foi convocado (nomeado/posse/exercício/assumiu).
+3. Quando uma dessas cadeiras fica vaga (`desistencia`/não assume, `sem_efeito`,
+   `final_fila` ou titular já convocado por outra lista), ela é ocupada pelo **próximo
+   candidato disponível do cadastro reserva da mesma modalidade**. Se a cota não tiver
+   remanescentes, a vaga reverte à AC.
+4. No cadastro reserva, os candidatos restantes de cada modalidade sobem em cascata,
+   na ordem. Exemplo: se AC 1, 14 e 15 não assumem, as AC 17, 19 e 20 ocupam as
+   cadeiras 1, 14 e 15, e a AC da Ordem 22 passa à cadeira 17.
+5. Com `final_fila`, o candidato vai para o fim da fila da sua modalidade.
+
 ## Limpeza de privacidade de PDFs (`scripts/limpar_pdf.py`)
 
 Antes de publicar um PDF novo em `publicacoes/`:
