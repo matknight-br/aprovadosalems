@@ -49,7 +49,7 @@ document.write(`
             </p>
             
             <div class="flex gap-6 mb-6">
-                <a href="https://instagram.com/aprovadosalems" target="_blank" class="text-slate-400 hover:text-white transition-colors" title="Instagram" aria-label="Aceder ao nosso Instagram">
+                <a href="https://instagram.com/aprovadosalems" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-white transition-colors" title="Instagram" aria-label="Aceder ao nosso Instagram">
                     <i class="fa-brands fa-instagram text-2xl" aria-hidden="true"></i>
                 </a>
                 <a href="mailto:aprovadosalems@gmail.com" class="text-slate-400 hover:text-white transition-colors" title="E-mail" aria-label="Enviar um email">
