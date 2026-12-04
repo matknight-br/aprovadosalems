@@ -42,6 +42,16 @@
         .linha-inativa td { opacity: .45; }
         .linha-inativa td.manter { opacity: 1; }
         .copiavel { cursor: copy; }
+        .btn-barra { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid rgb(203 213 225); background: white; color: rgb(30 41 59); border-radius: .5rem; padding: .4rem .75rem; font-size: .8rem; font-weight: 600; transition: background-color .15s; }
+        .btn-barra:hover { background: rgb(241 245 249); }
+        .dark .btn-barra { background: rgb(30 41 59); border-color: rgb(71 85 105); color: rgb(226 232 240); }
+        .dark .btn-barra:hover { background: rgb(51 65 85); }
+        .btn-barra.primario { background: #0284c7; border-color: #0284c7; color: white; }
+        .btn-barra.primario:hover { background: #075985; }
+        dialog::backdrop { background: rgb(15 23 42 / .55); }
+        .campo { width: 100%; border: 1px solid rgb(203 213 225); border-radius: .5rem; padding: .45rem .6rem; font-size: .85rem; background: white; color: rgb(15 23 42); }
+        .dark .campo { background: rgb(15 23 42); border-color: rgb(71 85 105); color: rgb(241 245 249); }
+        .campo.erro { border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626; }
         .copiavel:hover { text-decoration: underline dotted; }
     </style>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-0Y8HBXXY76"></script>
@@ -81,6 +91,15 @@
                         <i class="fa-solid fa-rotate-left mr-1"></i> Repor Estado Inicial
                     </button>
                 </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1"><i class="fa-solid fa-share-nodes mr-1"></i>Minha simulação</span>
+                <button id="btnExportar" type="button" class="btn-barra" title="Baixar um arquivo com as marcações deste navegador (todos os cargos)"><i class="fa-solid fa-file-arrow-down"></i>Exportar arquivo</button>
+                <button id="btnImportar" type="button" class="btn-barra" title="Carregar um arquivo de simulação exportado"><i class="fa-solid fa-file-arrow-up"></i>Importar arquivo</button>
+                <button id="btnLink" type="button" class="btn-barra" title="Copiar um link que abre esta página já com as suas marcações"><i class="fa-solid fa-link"></i>Copiar link</button>
+                <input id="arqImportar" type="file" accept=".json,application/json" class="hidden">
+                <span class="hidden sm:block flex-1"></span>
+                <button id="btnOficial" type="button" class="btn-barra" title="Gerar a atualização de data/situacoes.json (situações publicadas no Diário Oficial)"><i class="fa-solid fa-landmark"></i>Comissão: situações oficiais</button>
             </div>
         </section>
 
@@ -179,9 +198,86 @@
         </p>
     </main>
 
+    <!-- Importar simulação -->
+    <dialog id="dlgImportar" class="rounded-xl p-0 w-[min(92vw,30rem)] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-2xl">
+        <form method="dialog" class="p-5 space-y-4">
+            <h3 class="text-lg font-bold"><i class="fa-solid fa-file-import mr-2 text-institucional-600"></i>Importar simulação</h3>
+            <div id="dlgImportarResumo" class="text-sm text-slate-600 dark:text-slate-300 space-y-1"></div>
+            <p class="text-xs text-slate-500 dark:text-slate-400"><strong>Substituir</strong> troca as marcações dos cargos importados pelas do arquivo. <strong>Mesclar</strong> soma as marcações do arquivo às atuais e, em caso de conflito, vale a do arquivo. Os demais cargos não são alterados.</p>
+            <div class="flex flex-wrap justify-end gap-2">
+                <button value="cancelar" class="btn-barra">Cancelar</button>
+                <button value="mesclar" class="btn-barra">Mesclar</button>
+                <button value="substituir" class="btn-barra primario">Substituir</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Painel da comissão: situações oficiais -->
+    <dialog id="dlgOficial" class="rounded-xl p-0 w-[min(96vw,60rem)] max-h-[92vh] bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-2xl">
+        <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-bold"><i class="fa-solid fa-landmark mr-2 text-institucional-600"></i>Atualizar situações oficiais</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Monte a lista de atos publicados no Diário Oficial (nomeação, posse, exercício, desistência…) e gere a atualização do arquivo <code>data/situacoes.json</code>, que vale para todos os acessos. O rascunho fica só neste navegador. Para publicar é preciso ter permissão de escrita no repositório do GitHub.</p>
+                </div>
+                <button id="ofFechar" type="button" class="btn-barra" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form id="formOficial" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end" autocomplete="off">
+                <label class="sm:col-span-2 text-xs font-semibold">Cargo
+                    <select id="ofCargo" class="campo mt-1"></select></label>
+                <label class="sm:col-span-4 text-xs font-semibold">Candidato (inscrição ou nome)
+                    <input id="ofCand" list="ofLista" class="campo mt-1" placeholder="Digite para buscar…" required>
+                    <datalist id="ofLista"></datalist></label>
+                <label class="sm:col-span-2 text-xs font-semibold">Situação
+                    <select id="ofStatus" class="campo mt-1">
+                        <option value="nomeado">Nomeado(a)</option><option value="posse">Tomou posse</option><option value="exercicio">Em exercício</option>
+                        <option value="desistencia">Desistência</option><option value="final_fila">Final de fila</option><option value="sem_efeito">Nomeação sem efeito</option>
+                    </select></label>
+                <label class="sm:col-span-3 text-xs font-semibold">Fonte oficial
+                    <input id="ofFonte" class="campo mt-1" maxlength="200" placeholder="DO ALEMS n. 3201, pág. 5" required></label>
+                <button type="submit" class="btn-barra primario sm:col-span-1 justify-center h-[38px]" aria-label="Adicionar ao rascunho" title="Adicionar ao rascunho"><i class="fa-solid fa-plus"></i><span class="sm:hidden">Adicionar</span></button>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button id="ofDaSimulacao" type="button" class="btn-barra"><i class="fa-solid fa-wand-magic-sparkles"></i>Trazer da minha simulação (cargo atual)</button>
+                <span id="ofInfo" class="text-slate-500 dark:text-slate-400"></span>
+            </div>
+
+            <div class="overflow-auto max-h-[38vh] border border-slate-200 dark:border-slate-700 rounded-lg">
+                <table class="min-w-full text-xs">
+                    <thead class="bg-slate-100 dark:bg-slate-700 sticky top-0"><tr>
+                        <th class="px-2 py-2 text-left">Cargo</th><th class="px-2 py-2 text-left">Candidato</th><th class="px-2 py-2 text-left">Situação</th><th class="px-2 py-2 text-left">Fonte oficial</th><th class="px-2 py-2"></th>
+                    </tr></thead>
+                    <tbody id="ofPendentes" class="divide-y divide-slate-200 dark:divide-slate-700"></tbody>
+                </table>
+            </div>
+
+            <div class="grid gap-3 md:grid-cols-2 text-xs">
+                <div class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                    <div class="font-bold"><span class="inline-flex w-5 h-5 items-center justify-center rounded-full bg-institucional-600 text-white mr-1">A</span>Pelo workflow (recomendado)</div>
+                    <p class="text-slate-500 dark:text-slate-400">Copie o lote e cole no campo <em>lote</em> do workflow “Registrar situação oficial” (Actions → Run workflow). Tudo é validado antes do commit.</p>
+                    <div class="flex flex-wrap gap-2"><button id="ofCopiarLote" type="button" class="btn-barra primario"><i class="fa-regular fa-copy"></i>Copiar lote e abrir workflow</button></div>
+                </div>
+                <div class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                    <div class="font-bold"><span class="inline-flex w-5 h-5 items-center justify-center rounded-full bg-slate-500 text-white mr-1">B</span>Pelo arquivo completo</div>
+                    <p class="text-slate-500 dark:text-slate-400">Baixe ou copie o <code>situacoes.json</code> já mesclado com as situações atuais e substitua o conteúdo no editor do GitHub (Commit changes).</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="ofBaixar" type="button" class="btn-barra"><i class="fa-solid fa-file-arrow-down"></i>Baixar</button>
+                        <button id="ofEditor" type="button" class="btn-barra"><i class="fa-brands fa-github"></i>Copiar e abrir editor</button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-between items-center text-xs">
+                <button id="ofLimpar" type="button" class="text-rose-600 hover:underline"><i class="fa-solid fa-trash-can mr-1"></i>Limpar rascunho</button>
+                <span id="ofTotal" class="text-slate-500 dark:text-slate-400"></span>
+            </div>
+        </div>
+    </dialog>
+
     <div id="toast" role="status" aria-live="polite" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-[200]"></div>
 
     <script src="rodape.js?v=2"></script>
-    <script src="nomeacoes.js?v=4"></script>
+    <script src="nomeacoes.js?v=5"></script>
 </body>
 </html>

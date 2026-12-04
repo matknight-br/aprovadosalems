@@ -37,12 +37,14 @@
     const ord = (n) => `${String(n).padStart(2, '0')}º`;
     const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
-    function toast(msg) {
+    function toast(msg, ms = 1800) {
         const t = $('#toast');
+        const dlg = document.querySelector('dialog[open]'); // diálogo modal fica na camada superior
+        if (t.parentElement !== (dlg || document.body)) (dlg || document.body).appendChild(t);
         t.textContent = msg;
         t.style.opacity = '1';
         clearTimeout(toast._t);
-        toast._t = setTimeout(() => { t.style.opacity = '0'; }, 1800);
+        toast._t = setTimeout(() => { t.style.opacity = '0'; }, ms);
     }
 
     async function carregarJSON(url, padrao) {
@@ -65,7 +67,7 @@
 
     // ---------------------------------------------------------------- estado
     const estado = {
-        base: null, edital: null, vagas: {}, oficiais: {}, mencoes: {}, local: lerLocal(),
+        base: null, edital: null, vagas: {}, oficiais: {}, manualBruto: [], mencoes: {}, local: lerLocal(),
         cargo: null, busca: '', modalidade: 'todas', situacao: 'todos', soConvocados: false, limite: LOTE,
     };
 
@@ -604,6 +606,386 @@
         });
     }
 
+    // ------------------------------------------- compartilhar a simulação local
+    // A simulação fica só no navegador (localStorage). Para levar a outro
+    // computador/navegador ou mostrar a alguém: arquivo .json ou link (#sim=...).
+    // O fragmento (#) não é enviado ao servidor.
+    const TIPO_SIM = 'caalems-simulacao';
+    const STATUS_SIM = ['assumiu', 'desistencia', 'final_fila'];
+    const CURTO_SIM = { assumiu: 'a', desistencia: 'd', final_fila: 'f' };
+    const MAX_ARQ = 512 * 1024;
+    const MAX_LINK = 100000;
+
+    const hoje = () => new Date().toISOString().slice(0, 10);
+
+    // inscrição (minúscula) -> { i: inscrição canônica, o: primeira ordem, n: nome, m: modalidade }
+    const _insc = {};
+    function inscricoesDe(codigo) {
+        if (_insc[codigo]) return _insc[codigo];
+        const c = estado.base.cargos.find((x) => x.codigo === codigo);
+        const mapa = new Map();
+        for (const e of (c ? c.lista : [])) {
+            const k = String(e.i).toLowerCase();
+            if (!mapa.has(k)) mapa.set(k, { i: e.i, o: e.o, n: e.n || e.nome || '', m: e.m });
+        }
+        return (_insc[codigo] = mapa);
+    }
+
+    function baixar(nome, texto) {
+        const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = nome; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function copiar(texto) {
+        try { await navigator.clipboard.writeText(texto); return true; } catch { return false; }
+    }
+
+    const b64url = (str) => {
+        let bin = '';
+        new TextEncoder().encode(str).forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const deB64url = (s) => {
+        s = s.replace(/-/g, '+').replace(/_/g, '/');
+        while (s.length % 4) s += '=';
+        return new TextDecoder().decode(Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0)));
+    };
+
+    function pacoteSimulacao() {
+        const cargos = {};
+        for (const [c, v] of Object.entries(estado.local)) {
+            if (!v || (!Object.keys(v.sim || {}).length && !v.alvo)) continue;
+            cargos[c] = { sim: { ...(v.sim || {}) }, alvo: v.alvo || null };
+        }
+        return { tipo: TIPO_SIM, versao: 1, gerado_em: new Date().toISOString(), cargos };
+    }
+
+    // Aceita só cargos/inscrições existentes e status da simulação; o resto é descartado.
+    function validarPacote(obj) {
+        if (!obj || typeof obj !== 'object' || obj.tipo !== TIPO_SIM || !obj.cargos || typeof obj.cargos !== 'object' || Array.isArray(obj.cargos)) {
+            throw new Error('O arquivo não é uma simulação exportada desta página.');
+        }
+        const cargos = {};
+        let ignorados = 0;
+        for (const [k, v] of Object.entries(obj.cargos)) {
+            const codigo = String(k).padStart(2, '0');
+            if (!/^\d{2}$/.test(codigo) || !estado.base.cargos.some((c) => c.codigo === codigo) || !v || typeof v !== 'object') { ignorados++; continue; }
+            const mapa = inscricoesDe(codigo);
+            const sim = {};
+            for (const [i, s] of Object.entries(v.sim && typeof v.sim === 'object' ? v.sim : {})) {
+                const e = mapa.get(String(i).toLowerCase());
+                if (e && STATUS_SIM.includes(s)) sim[e.i] = s; else ignorados++;
+            }
+            let alvo = null;
+            if (v.alvo) {
+                const e = mapa.get(String(v.alvo).toLowerCase());
+                if (e) alvo = e.i; else ignorados++;
+            }
+            if (Object.keys(sim).length || alvo) cargos[codigo] = { sim, alvo };
+        }
+        if (!Object.keys(cargos).length) throw new Error('Nenhuma marcação válida encontrada.');
+        return { cargos, ignorados };
+    }
+
+    function aplicarPacote(p, modo) {
+        for (const [c, v] of Object.entries(p.cargos)) {
+            if (modo === 'substituir') estado.local[c] = { sim: { ...v.sim }, alvo: v.alvo };
+            else {
+                const atual = estado.local[c] || { sim: {}, alvo: null };
+                Object.assign(atual.sim, v.sim);
+                if (v.alvo) atual.alvo = v.alvo;
+                estado.local[c] = atual;
+            }
+        }
+        gravarLocal();
+        render();
+        const n = Object.keys(p.cargos).length;
+        toast(`Simulação importada (${plural(n, 'cargo', 'cargos')})`);
+    }
+
+    function perguntarImportacao(p) {
+        const linhas = Object.entries(p.cargos).map(([c, v]) => {
+            const cargo = estado.base.cargos.find((x) => x.codigo === c);
+            const n = Object.keys(v.sim).length;
+            return `<li><strong>Cargo ${esc(c)}</strong> – ${esc(cargo ? cargo.nome : '')}: ${esc(plural(n, 'marcação', 'marcações'))}${v.alvo ? ' + alvo' : ''}${estado.local[c] && (Object.keys(estado.local[c].sim || {}).length || estado.local[c].alvo) ? ' <span class="text-amber-600 dark:text-amber-400">(já há marcações neste navegador)</span>' : ''}</li>`;
+        }).join('');
+        $('#dlgImportarResumo').innerHTML = `<ul class="list-disc pl-5 space-y-0.5">${linhas}</ul>${p.ignorados ? `<p class="text-amber-600 dark:text-amber-400">${esc(plural(p.ignorados, 'item ignorado', 'itens ignorados'))} (cargo, inscrição ou situação inexistente).</p>` : ''}`;
+        const dlg = $('#dlgImportar');
+        dlg.returnValue = '';
+        dlg.addEventListener('close', () => {
+            if (dlg.returnValue === 'substituir' || dlg.returnValue === 'mesclar') aplicarPacote(p, dlg.returnValue);
+        }, { once: true });
+        dlg.showModal();
+    }
+
+    function importarTexto(texto) {
+        try { perguntarImportacao(validarPacote(JSON.parse(texto))); }
+        catch (e) { toast(e instanceof SyntaxError ? 'Arquivo JSON inválido' : e.message, 3500); }
+    }
+
+    function linkSimulacao() {
+        const p = pacoteSimulacao();
+        const c = {};
+        for (const [cod, v] of Object.entries(p.cargos)) {
+            const s = {};
+            for (const [i, st] of Object.entries(v.sim)) if (CURTO_SIM[st]) s[i] = CURTO_SIM[st];
+            c[cod] = v.alvo ? { s, a: v.alvo } : { s };
+        }
+        if (!Object.keys(c).length) return null;
+        const url = new URL(location.href);
+        url.search = `?cargo=${encodeURIComponent(estado.cargo.codigo)}`;
+        url.hash = `sim=${b64url(JSON.stringify({ v: 1, c }))}`;
+        return url.toString();
+    }
+
+    function lerLinkSimulacao() {
+        const m = /^#sim=([A-Za-z0-9_-]+)$/.exec(location.hash);
+        if (!m) return;
+        history.replaceState(null, '', location.pathname + location.search); // tira do endereço
+        if (m[1].length > MAX_LINK) { toast('Link de simulação grande demais', 3500); return; }
+        try {
+            const obj = JSON.parse(deB64url(m[1]));
+            const longo = Object.fromEntries(Object.entries(CURTO_SIM).map(([k, v]) => [v, k]));
+            const cargos = {};
+            for (const [cod, v] of Object.entries((obj && obj.c) || {})) {
+                const sim = {};
+                for (const [i, s] of Object.entries((v && v.s) || {})) if (longo[s]) sim[i] = longo[s];
+                cargos[cod] = { sim, alvo: (v && v.a) || null };
+            }
+            perguntarImportacao(validarPacote({ tipo: TIPO_SIM, cargos }));
+        } catch (e) {
+            toast('Link de simulação inválido', 3500);
+        }
+    }
+
+    // ------------------------------------- painel da comissão (situações oficiais)
+    // Gera o lote para o workflow "Registrar situação oficial" ou o arquivo
+    // data/situacoes.json completo. Mesmas regras de scripts/situacao.py.
+    const REPO = 'matknight-br/aprovadosalems';
+    const URL_WORKFLOW = `https://github.com/${REPO}/actions/workflows/registrar-situacao.yml`;
+    const URL_EDITOR = `https://github.com/${REPO}/edit/main/data/situacoes.json`;
+    const CHAVE_RASCUNHO = 'caalems-oficial-rascunho-v1';
+    const STATUS_OF = ['nomeado', 'posse', 'exercicio', 'desistencia', 'final_fila', 'sem_efeito'];
+    const SIM_PARA_OF = { assumiu: 'posse', desistencia: 'desistencia', final_fila: 'final_fila' };
+    const LEIA_ME = "Situações confirmadas manualmente pela comissão (têm prioridade sobre data/situacoes_auto.json). status: nomeado | posse | exercicio | desistencia | final_fila | sem_efeito. Informe sempre a fonte oficial (ex.: 'DO ALEMS n. 3201, pág. 5'). Não inclua dados além dos já publicados no Diário Oficial. Atualize com scripts/situacao.py, pelo workflow 'Registrar situação oficial' ou pelo painel da comissão em nomeacoes.html.";
+    const MAX_FONTE = 200;
+    const MAX_LOTE = 500;
+
+    const limparFonte = (f) => String(f || '').replace(/\s+/g, ' ').trim();
+    const fonteValida = (f) => !!f && f.length <= MAX_FONTE && !/[\u0000-\u001f<>]/.test(f);
+    const chaveOf = (r) => `${r.cargo}|${r.inscricao}|${r.status}`;
+
+    let rascunho = [];
+    try {
+        const r = JSON.parse(localStorage.getItem(CHAVE_RASCUNHO));
+        if (Array.isArray(r)) rascunho = r.filter((x) => x && typeof x === 'object');
+    } catch { /* vazio */ }
+    const gravarRascunho = () => { try { localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(rascunho)); } catch { /* modo privado */ } };
+
+    function regValido(r) {
+        const e = /^\d{2}$/.test(r.cargo) && inscricoesDe(r.cargo).get(r.inscricao);
+        return !!e && STATUS_OF.includes(r.status) && fonteValida(r.fonte);
+    }
+
+    function incluirRascunho(r) {
+        const k = chaveOf(r);
+        const ex = rascunho.find((x) => chaveOf(x) === k);
+        if (ex) { ex.fonte = r.fonte || ex.fonte; return false; }
+        rascunho.push(r);
+        return true;
+    }
+
+    function preencherCandidatos() {
+        const cod = $('#ofCargo').value;
+        $('#ofLista').innerHTML = [...inscricoesDe(cod).values()]
+            .map((e) => `<option value="${esc(e.i)}">${esc(`Ordem ${e.o} — ${e.n} (${e.m})`)}</option>`).join('');
+    }
+
+    function resolverCandidato(cod, txt) {
+        const mapa = inscricoesDe(cod);
+        const t = String(txt || '').trim();
+        const direto = mapa.get(t.toLowerCase()) || mapa.get(t.split(/\s/)[0].toLowerCase());
+        if (direto) return direto;
+        const alvo = norm(t);
+        const achados = [...mapa.values()].filter((e) => norm(e.n) === alvo);
+        return achados.length === 1 ? achados[0] : null;
+    }
+
+    function renderPainel() {
+        const opts = (s) => STATUS_OF.map((x) => `<option value="${x}"${x === s ? ' selected' : ''}>${esc(ROTULO_STATUS[x])}</option>`).join('');
+        $('#ofPendentes').innerHTML = rascunho.length ? rascunho.map((r, idx) => {
+            const e = inscricoesDe(r.cargo).get(r.inscricao);
+            const jaOficial = (estado.manualBruto || []).some((s) => s && String(s.cargo).padStart(2, '0') === r.cargo && String(s.inscricao).toLowerCase() === r.inscricao && s.status === r.status);
+            return `<tr data-idx="${idx}" class="${e ? '' : 'bg-rose-50 dark:bg-rose-900/20'}">
+                <td class="px-2 py-1.5 font-mono">${esc(r.cargo)}</td>
+                <td class="px-2 py-1.5">${e ? `<span class="font-mono">${esc(r.inscricao)}</span> — Ordem ${esc(e.o)} — ${esc(e.n)}` : `<span class="text-rose-600">${esc(r.inscricao)} (não consta no cargo)</span>`}${jaOficial ? ' <span class="text-[10px] text-emerald-600">(já registrado: atualiza a fonte)</span>' : ''}</td>
+                <td class="px-2 py-1.5"><select class="campo py-1" data-campo="status">${opts(r.status)}</select></td>
+                <td class="px-2 py-1.5"><input class="campo py-1${fonteValida(r.fonte) ? '' : ' erro'}" data-campo="fonte" maxlength="${MAX_FONTE}" value="${esc(r.fonte)}" placeholder="Fonte obrigatória"></td>
+                <td class="px-2 py-1.5 text-right"><button type="button" data-remover="${idx}" class="text-rose-600 hover:text-rose-800" aria-label="Remover"><i class="fa-solid fa-xmark"></i></button></td>
+            </tr>`;
+        }).join('') : '<tr><td colspan="5" class="px-3 py-6 text-center text-slate-500">Nenhuma situação no rascunho. Adicione acima ou traga da sua simulação.</td></tr>';
+        const n = (estado.manualBruto || []).length;
+        $('#ofTotal').textContent = `${plural(rascunho.length, 'registro', 'registros')} no rascunho • ${plural(n, 'situação oficial publicada', 'situações oficiais publicadas')}`;
+    }
+
+    // Confere o rascunho; devolve os registros normalizados ou null (com aviso).
+    function rascunhoPronto() {
+        if (!rascunho.length) { toast('O rascunho está vazio', 3000); return null; }
+        if (rascunho.length > MAX_LOTE) { toast(`Máximo de ${MAX_LOTE} registros por lote`, 3500); return null; }
+        const ruins = rascunho.filter((r) => !regValido(r));
+        if (ruins.length) {
+            renderPainel();
+            toast(`${plural(ruins.length, 'registro', 'registros')} sem fonte oficial ou com dado inválido`, 3500);
+            return null;
+        }
+        return rascunho.map((r) => ({ cargo: r.cargo, inscricao: r.inscricao, status: r.status, fonte: r.fonte }));
+    }
+
+    function situacoesCompleto(regs) {
+        const lista = (estado.manualBruto || []).filter((s) => s && typeof s === 'object').map((s) => ({ ...s }));
+        const idx = new Map(lista.map((s) => [`${String(s.cargo).padStart(2, '0')}|${String(s.inscricao).toLowerCase()}|${s.status}`, s]));
+        for (const r of regs) {
+            const ex = idx.get(chaveOf(r));
+            if (ex) ex.fonte = r.fonte;
+            else { lista.push(r); idx.set(chaveOf(r), r); }
+        }
+        const ordemDe = (s) => { const e = inscricoesDe(String(s.cargo).padStart(2, '0')).get(String(s.inscricao).toLowerCase()); return e ? e.o : 1e9; };
+        lista.sort((a, b) => String(a.cargo).padStart(2, '0').localeCompare(String(b.cargo).padStart(2, '0'))
+            || ordemDe(a) - ordemDe(b)
+            || String(a.inscricao).toLowerCase().localeCompare(String(b.inscricao).toLowerCase())
+            || STATUS_OF.indexOf(a.status) - STATUS_OF.indexOf(b.status));
+        return `${JSON.stringify({ _leia_me: LEIA_ME, situacoes: lista }, null, 2)}\n`;
+    }
+
+    function abrirExterno(url) { window.open(url, '_blank', 'noopener,noreferrer'); }
+
+    function ligarPainel() {
+        const dlg = $('#dlgOficial');
+        const sel = $('#ofCargo');
+        sel.innerHTML = estado.base.cargos.map((c) => `<option value="${esc(c.codigo)}">${esc(c.codigo)} – ${esc(c.nome)}</option>`).join('');
+
+        $('#btnOficial').addEventListener('click', () => {
+            sel.value = estado.cargo.codigo;
+            preencherCandidatos();
+            renderPainel();
+            dlg.showModal();
+        });
+        $('#ofFechar').addEventListener('click', () => dlg.close());
+        sel.addEventListener('change', () => { $('#ofCand').value = ''; preencherCandidatos(); });
+
+        $('#formOficial').addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const cod = sel.value;
+            const e = resolverCandidato(cod, $('#ofCand').value);
+            const fonte = limparFonte($('#ofFonte').value);
+            $('#ofCand').classList.toggle('erro', !e);
+            $('#ofFonte').classList.toggle('erro', !fonteValida(fonte));
+            if (!e) { toast(`Candidato não encontrado no cargo ${cod}`, 3000); return; }
+            if (!fonteValida(fonte)) { toast('Informe a fonte oficial (até 200 caracteres, sem < >)', 3500); return; }
+            const novo = incluirRascunho({ cargo: cod, inscricao: String(e.i).toLowerCase(), status: $('#ofStatus').value, fonte });
+            gravarRascunho();
+            renderPainel();
+            $('#ofCand').value = '';
+            $('#ofCand').focus();
+            toast(novo ? 'Adicionado ao rascunho' : 'Fonte atualizada no rascunho');
+        });
+
+        $('#ofDaSimulacao').addEventListener('click', () => {
+            const cod = sel.value;
+            const sim = (estado.local[cod] || {}).sim || {};
+            const fonte = limparFonte($('#ofFonte').value);
+            let n = 0;
+            for (const [i, st] of Object.entries(sim)) {
+                const e = inscricoesDe(cod).get(String(i).toLowerCase());
+                if (!e || !SIM_PARA_OF[st]) continue;
+                if (incluirRascunho({ cargo: cod, inscricao: String(e.i).toLowerCase(), status: SIM_PARA_OF[st], fonte })) n++;
+            }
+            gravarRascunho();
+            renderPainel();
+            $('#ofInfo').textContent = n ? `${plural(n, 'registro trazido', 'registros trazidos')} do cargo ${cod}. Confira a situação e a fonte de cada um.` : `Nenhuma marcação nova na simulação do cargo ${cod}.`;
+        });
+
+        $('#ofPendentes').addEventListener('change', (ev) => {
+            const tr = ev.target.closest('tr[data-idx]');
+            const campo = ev.target.dataset.campo;
+            if (!tr || !campo) return;
+            const r = rascunho[Number(tr.dataset.idx)];
+            if (!r) return;
+            if (campo === 'status' && STATUS_OF.includes(ev.target.value)) r.status = ev.target.value;
+            if (campo === 'fonte') r.fonte = limparFonte(ev.target.value);
+            // mesma chave repetida após a edição: funde
+            const vistos = new Map();
+            rascunho = rascunho.filter((x) => { const k = chaveOf(x); if (vistos.has(k)) { vistos.get(k).fonte = x.fonte || vistos.get(k).fonte; return false; } vistos.set(k, x); return true; });
+            gravarRascunho();
+            renderPainel();
+        });
+        $('#ofPendentes').addEventListener('click', (ev) => {
+            const b = ev.target.closest('button[data-remover]');
+            if (!b) return;
+            rascunho.splice(Number(b.dataset.remover), 1);
+            gravarRascunho();
+            renderPainel();
+        });
+
+        $('#ofCopiarLote').addEventListener('click', async () => {
+            const regs = rascunhoPronto();
+            if (!regs) return;
+            const lote = JSON.stringify(regs);
+            if (lote.length > 60000) { toast('Lote grande demais para o workflow: use o arquivo completo (opção B)', 4000); return; }
+            if (await copiar(lote)) toast('Lote copiado. Cole no campo "lote" e clique em Run workflow', 4000);
+            else { baixar(`lote-situacoes-${hoje()}.json`, lote); toast('Não foi possível copiar: lote baixado como arquivo', 4000); }
+            abrirExterno(URL_WORKFLOW);
+        });
+        $('#ofBaixar').addEventListener('click', () => {
+            const regs = rascunhoPronto();
+            if (!regs) return;
+            baixar('situacoes.json', situacoesCompleto(regs));
+            toast('situacoes.json gerado');
+        });
+        $('#ofEditor').addEventListener('click', async () => {
+            const regs = rascunhoPronto();
+            if (!regs) return;
+            const txt = situacoesCompleto(regs);
+            if (await copiar(txt)) toast('JSON copiado. No editor: selecione tudo, cole e faça o commit', 4000);
+            else { baixar('situacoes.json', txt); toast('Não foi possível copiar: arquivo baixado', 4000); }
+            abrirExterno(URL_EDITOR);
+        });
+        $('#ofLimpar').addEventListener('click', () => {
+            if (!rascunho.length || !confirm('Apagar o rascunho de situações oficiais deste navegador?')) return;
+            rascunho = [];
+            gravarRascunho();
+            renderPainel();
+        });
+    }
+
+    function ligarCompartilhar() {
+        $('#btnExportar').addEventListener('click', () => {
+            const p = pacoteSimulacao();
+            if (!Object.keys(p.cargos).length) { toast('Nenhuma marcação para exportar', 3000); return; }
+            baixar(`caalems-simulacao-${hoje()}.json`, `${JSON.stringify(p, null, 2)}\n`);
+            toast(`Simulação exportada (${plural(Object.keys(p.cargos).length, 'cargo', 'cargos')})`);
+        });
+        $('#btnImportar').addEventListener('click', () => $('#arqImportar').click());
+        $('#arqImportar').addEventListener('change', async (ev) => {
+            const f = ev.target.files && ev.target.files[0];
+            ev.target.value = '';
+            if (!f) return;
+            if (f.size > MAX_ARQ) { toast('Arquivo grande demais', 3000); return; }
+            importarTexto(await f.text());
+        });
+        $('#btnLink').addEventListener('click', async () => {
+            const url = linkSimulacao();
+            if (!url) { toast('Nenhuma marcação para compartilhar', 3000); return; }
+            if (url.length > 8000) toast('Simulação extensa: prefira exportar o arquivo', 3500);
+            else if (await copiar(url)) toast('Link copiado: quem abrir verá a sua simulação', 3000);
+            else window.prompt('Copie o link:', url);
+        });
+        ligarPainel();
+    }
+
     // ------------------------------------------------------------------ início
     async function iniciar() {
         try {
@@ -618,6 +1000,7 @@
             estado.edital = edital;
             estado.vagas = vagas || {};
             estado.oficiais = montarOficiais(manual, auto);
+            estado.manualBruto = Array.isArray(manual && manual.situacoes) ? manual.situacoes : [];
         } catch (e) {
             $('#corpoTabela').innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-rose-600"><i class="fa-solid fa-circle-exclamation mr-2"></i>Não foi possível carregar os dados. Tente novamente mais tarde.</td></tr>';
             return;
@@ -638,7 +1021,9 @@
         $('#chkConvocados').checked = estado.soConvocados;
 
         ligarEventos();
+        ligarCompartilhar();
         render();
+        lerLinkSimulacao();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);

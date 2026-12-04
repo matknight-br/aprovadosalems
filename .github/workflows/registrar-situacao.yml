@@ -1,0 +1,87 @@
+name: Registrar situação oficial (nomeações)
+
+# Uso: aba Actions > "Registrar situação oficial (nomeações)" > Run workflow.
+# Só quem tem permissão de escrita no repositório consegue executar.
+# Preencha UM registro (cargo, inscrição, status, fonte) ou cole em "lote" o JSON
+# gerado pelo painel da comissão em nomeacoes.html. Tudo é validado contra
+# data/nomeacoes.json antes do commit; lote com qualquer erro é recusado inteiro.
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "Ação"
+        type: choice
+        options: [adicionar, remover]
+        default: adicionar
+      cargo:
+        description: "Código do cargo (ex.: 25) — deixe vazio se usar o lote"
+        required: false
+      inscricao:
+        description: "Inscrição do candidato (ex.: 0004020e)"
+        required: false
+      status:
+        description: "Situação publicada"
+        type: choice
+        options: [nomeado, posse, exercicio, desistencia, final_fila, sem_efeito]
+        default: nomeado
+      fonte:
+        description: "Fonte oficial (ex.: DO ALEMS n. 3201, pág. 5)"
+        required: false
+      lote:
+        description: "OU: lote JSON copiado do painel da comissão (nomeacoes.html)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dados-nomeacoes
+  cancel-in-progress: false
+
+jobs:
+  registrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Entradas sempre via variáveis de ambiente (nunca interpoladas no shell)
+      - name: Validar e gravar
+        env:
+          ACAO: ${{ inputs.acao }}
+          CARGO: ${{ inputs.cargo }}
+          INSCRICAO: ${{ inputs.inscricao }}
+          STATUS: ${{ inputs.status }}
+          FONTE: ${{ inputs.fonte }}
+          SITUACAO_LOTE: ${{ inputs.lote }}
+        run: |
+          if [ -n "$SITUACAO_LOTE" ]; then
+            python3 scripts/situacao.py importar -
+          elif [ "$ACAO" = "remover" ]; then
+            python3 scripts/situacao.py remover --cargo "$CARGO" --inscricao "$INSCRICAO" --status "$STATUS"
+          else
+            python3 scripts/situacao.py adicionar --cargo "$CARGO" --inscricao "$INSCRICAO" --status "$STATUS" --fonte "$FONTE"
+          fi
+
+      - name: Commit
+        env:
+          AUTOR: ${{ github.actor }}
+        run: |
+          git config user.name "caalems-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/situacoes.json
+          if git diff --cached --quiet; then
+            echo "Sem alterações."
+            exit 0
+          fi
+          git commit -m "Situações oficiais: atualização via workflow (por $AUTOR)"
+          for i in 1 2 3; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
