@@ -52,3 +52,19 @@ ou algum candidato.
 `status`: `nomeado`, `posse`, `exercicio`, `desistencia`, `final_fila`, `sem_efeito`.
 Registre apenas dados já publicados oficialmente (nome/inscrição/ato) — nada de CPF,
 contato ou outro dado pessoal.
+
+## Limpeza de privacidade de PDFs (`scripts/limpar_pdf.py`)
+
+Antes de publicar um PDF novo em `publicacoes/`:
+
+```bash
+pip install pymupdf
+python3 scripts/limpar_pdf.py --verificar publicacoes/NovoArquivo.pdf
+python3 scripts/limpar_pdf.py --tarjar-emails --manter <e-mail-da-comissão> publicacoes/NovoArquivo.pdf
+```
+
+- remove metadados (autor, título, XMP);
+- `--tarjar-emails` apaga de fato (não só cobre) os e-mails de terceiros e links `mailto:`;
+- PDFs **assinados digitalmente são recusados**: regravar invalida a assinatura. O ideal é
+  limpar/tarjar o documento **antes** de assiná-lo.
+- Imagens (prints, comprovantes) não são tratadas: revise-as manualmente.
