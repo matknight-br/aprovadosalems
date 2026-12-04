@@ -58,16 +58,15 @@ contato ou outro dado pessoal.
 Cada linha da lista de alternância é uma **cadeira fixa**: Ordem e modalidade não mudam.
 
 1. Vagas imediatas = as primeiras N cadeiras de cada modalidade (N = vagas do edital).
-2. O titular ativo de uma cadeira imediata permanece nela. O mesmo vale para quem já
-   foi convocado (nomeado/posse/exercício/assumiu).
-3. Quando uma dessas cadeiras fica vaga (`desistencia`/não assume, `sem_efeito`,
-   `final_fila` ou titular já convocado por outra lista), ela é ocupada pelo **próximo
-   candidato disponível do cadastro reserva da mesma modalidade**. Se a cota não tiver
-   remanescentes, a vaga reverte à AC.
-4. No cadastro reserva, os candidatos restantes de cada modalidade sobem em cascata,
-   na ordem. Exemplo: se AC 1, 14 e 15 não assumem, as AC 17, 19 e 20 ocupam as
-   cadeiras 1, 14 e 15, e a AC da Ordem 22 passa à cadeira 17.
-5. Com `final_fila`, o candidato vai para o fim da fila da sua modalidade.
+2. **Cascata completa por modalidade:** os candidatos ativos de cada modalidade
+   ocupam as cadeiras daquela modalidade na ordem de classificação. Quem não assume,
+   desiste ou tem a nomeação sem efeito sai da fila, e todos os seguintes da mesma
+   modalidade sobem uma cadeira. Exemplo: se sai o 1º AC, o 2º AC passa à 1ª cadeira
+   AC, o 3º à 2ª, e o 1º do cadastro reserva entra na última cadeira imediata.
+3. Com `final_fila`, o candidato vai para o fim da fila da sua modalidade.
+4. O candidato que está em mais de uma lista ocupa só a primeira cadeira (menor Ordem)
+   a que chegar. Nas outras listas, a vez passa ao seguinte.
+5. Cadeira reservada imediata sem remanescentes da cota reverte à AC.
 
 ## Limpeza de privacidade de PDFs (`scripts/limpar_pdf.py`)
 
