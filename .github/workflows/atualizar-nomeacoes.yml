@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: atualizar-nomeacoes
+  group: dados-nomeacoes
   cancel-in-progress: false
 
 jobs:

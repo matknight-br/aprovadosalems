@@ -51,7 +51,55 @@ ou algum candidato.
 
 `status`: `nomeado`, `posse`, `exercicio`, `desistencia`, `final_fila`, `sem_efeito`.
 Registre apenas dados já publicados oficialmente (nome/inscrição/ato) — nada de CPF,
-contato ou outro dado pessoal.
+contato ou outro dado pessoal. É este arquivo que vale para **todos os acessos**; as
+marcações feitas na página (Assumir, Desistência, Final de Fila, Alvo) são só uma
+simulação guardada no navegador de quem clicou.
+
+Três formas de atualizar (todas validam cargo, inscrição, status e fonte contra
+`data/nomeacoes.json` e mesclam pela chave cargo + inscrição + status — repetir a chave
+só troca a fonte):
+
+1. **Painel da comissão** (`nomeacoes.html` › *Comissão: situações oficiais*): monte o
+   rascunho (busca por inscrição ou nome, ou *Trazer da minha simulação*, que converte
+   Assumir → `posse`, Desistência → `desistencia`, Final de Fila → `final_fila`; confira e
+   ajuste cada linha). A fonte é obrigatória. Depois:
+   - **A — workflow (recomendado):** *Copiar lote e abrir workflow* › em *Run workflow*,
+     cole no campo `lote` › *Run workflow*;
+   - **B — arquivo completo:** *Baixar* ou *Copiar e abrir editor* › no editor do GitHub,
+     substitua todo o conteúdo e faça o commit.
+
+   O rascunho fica só no navegador (`localStorage`) até ser limpo.
+2. **Workflow** *Registrar situação oficial (nomeações)* (`.github/workflows/registrar-situacao.yml`),
+   em *Actions › Run workflow*: um registro por vez (ação, cargo, inscrição, status, fonte)
+   ou um lote JSON. Só quem tem permissão de escrita no repositório consegue executar; o
+   lote com qualquer erro é recusado inteiro e nada é gravado.
+3. **Linha de comando** (`scripts/situacao.py`):
+
+   ```bash
+   python3 scripts/situacao.py adicionar --cargo 25 --inscricao 0009547d --status nomeado --fonte "DO ALEMS n. 3201, pág. 5"
+   python3 scripts/situacao.py remover   --cargo 25 --inscricao 0009547d [--status nomeado]
+   python3 scripts/situacao.py importar  lote.json      # lote do painel (ou "-" para ler de SITUACAO_LOTE/stdin)
+   python3 scripts/situacao.py listar    [--cargo 25]
+   ```
+
+Após o commit, o GitHub Pages publica a mudança em cerca de 1 minuto.
+
+## Compartilhar a simulação (página de nomeações)
+
+A simulação de cada pessoa fica no `localStorage` do navegador (chave
+`caalems-nomeacoes-v1`): não vai para o servidor, não aparece para outros acessos e se
+perde ao limpar os dados do navegador. Para levá-la a outro computador ou mostrar a alguém:
+
+- **Exportar arquivo**: baixa `caalems-simulacao-AAAA-MM-DD.json` com as marcações de
+  todos os cargos;
+- **Importar arquivo**: lê esse arquivo e pergunta se deve *Substituir* (troca as
+  marcações dos cargos importados) ou *Mesclar* (soma; em conflito vale o arquivo). Os
+  demais cargos não mudam;
+- **Copiar link**: gera `nomeacoes.html?cargo=XX#sim=...`. A simulação vai no fragmento
+  (`#`), que o navegador não envia ao servidor; ao abrir, a página pede confirmação antes
+  de importar e retira o fragmento do endereço.
+
+Na importação, cargos, inscrições e situações que não existem são descartados.
 
 ## Regra de ocupação das cadeiras (`nomeacoes.js`)
 
