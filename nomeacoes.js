@@ -157,8 +157,9 @@
      *    (ex.: sai o 1º AC -> o 2º AC passa à 1ª cadeira AC, o 3º à 2ª...). Assim o
      *    primeiro do cadastro reserva entra na última cadeira imediata.
      *  - Final de fila: o candidato vai para o fim da fila da sua modalidade.
-     *  - Candidato presente em mais de uma lista ocupa só a primeira cadeira (menor
-     *    Ordem) a que chegar; nas demais listas, a vez passa ao seguinte.
+     *  - Candidato presente em mais de uma lista entra pela posição mais favorável
+     *    (a cadeira de menor Ordem a que chegar), seja AC ou cota; nas demais
+     *    listas, a vez passa ao seguinte.
      *  - Cadeira reservada imediata sem remanescentes da cota reverte à AC.
      */
     function distribuir(cargo, q, comSituacoes) {
@@ -404,7 +405,7 @@
             const m = calc.porOrdem.get(onde).m;
             const ir = `<button type="button" class="underline" data-ir="${onde}">${ord(onde)}</button>`;
             return m !== e.m
-                ? `já convocado(a) na Ordem ${ir} (${MOD[m].curto}), que vem antes na lista; esta cadeira passa ao próximo da ${MOD[e.m].curto}`
+                ? `já convocado(a) na Ordem ${ir} (${MOD[m].curto}), sua posição mais favorável; esta cadeira passa ao próximo da ${MOD[e.m].curto}`
                 : `ocupa a cadeira ${ir}, pois há candidato(s) em duas listas acima`;
         }
         if (inativo(t)) return esc(ROTULO_STATUS[t.status]);
@@ -431,7 +432,7 @@
         let origem = '';
         const daLista = c && c.o !== e.o && (calc.lista.ocup.get(e.o) || {}).o === c.o;
         if (daLista) {
-            origem = `<div class="text-[11px] mt-0.5 text-slate-500 dark:text-slate-400" title="Ajuste da própria lista oficial: candidato que figura em duas listas é convocado só na primeira Ordem a que chega, e a vez passa ao seguinte da modalidade. Não é alteração nem simulação.">
+            origem = `<div class="text-[11px] mt-0.5 text-slate-500 dark:text-slate-400" title="Ajuste da própria lista oficial: candidato que figura em duas listas é convocado pela posição mais favorável (a Ordem que vem antes), e a vez passa ao seguinte da modalidade. Não é alteração nem simulação.">
                 <i class="fa-solid fa-list-ol mr-1"></i>Vem da Ordem ${ord(c.o)} (ajuste da lista: candidato em duas listas)</div>`;
         } else if (c && c.o !== e.o) {
             const sobe = c.o > e.o;
