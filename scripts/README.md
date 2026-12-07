@@ -113,7 +113,9 @@ Cada linha da lista de alternância é uma **cadeira fixa**: Ordem e modalidade 
    AC, o 3º à 2ª, e o 1º do cadastro reserva entra na última cadeira imediata.
 3. Com `final_fila`, o candidato vai para o fim da fila da sua modalidade.
 4. O candidato que está em mais de uma lista ocupa só a primeira cadeira (menor Ordem)
-   a que chegar. Nas outras listas, a vez passa ao seguinte.
+   a que chegar. Nas outras listas, a vez passa ao seguinte. Como isso já decorre da
+   lista oficial, a página mostra esses deslocamentos em cinza ("ajuste da lista") e não
+   os conta como reposição; verde/âmbar ficam só para mudanças por situação ou simulação.
 5. Cadeira reservada imediata sem remanescentes da cota reverte à AC.
 
 ## Limpeza de privacidade de PDFs (`scripts/limpar_pdf.py`)

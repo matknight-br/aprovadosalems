@@ -218,8 +218,13 @@
         const cargo = estado.cargo;
         const q = cotas(cargo);
         const atual = distribuir(cargo, q, true);
+        // Lista "pura" (sem situações nem simulação): deslocamentos que já existem nela
+        // vêm de candidatos em mais de uma lista e não são alteração de ninguém.
+        const lista = distribuir(cargo, q, false);
+        const imedLista = new Set([...lista.imediata].map((o) => lista.ocup.get(o)).filter(Boolean).map((x) => x.i));
+        atual.entrou = new Set([...atual.imediata].filter((o) => atual.ocup.has(o) && !imedLista.has(atual.ocup.get(o).i)));
         const porOrdem = new Map(cargo.lista.map((e) => [e.o, e]));
-        return { q, atual, porOrdem, reposicoes: atual.entrou.size };
+        return { q, atual, lista, porOrdem, reposicoes: atual.entrou.size };
     }
 
     // ------------------------------------------------------------- renderização
@@ -383,10 +388,25 @@
         });
     }
 
+    // O titular está fora da própria cadeira só por causa da lista oficial
+    // (candidato em mais de uma lista), sem situação nem simulação envolvida.
+    function ajusteDaLista(e, calc) {
+        const t = situacao(e.i);
+        const onde = calc.atual.sentado.get(e.i);
+        return !inativo(t) && !noFinal(t) && onde !== undefined && onde !== e.o && onde === calc.lista.sentado.get(e.i);
+    }
+
     // Por que o titular original não ocupa mais a própria cadeira
     function motivoTitular(e, calc) {
         const t = situacao(e.i);
         const onde = calc.atual.sentado.get(e.i);
+        if (ajusteDaLista(e, calc)) {
+            const m = calc.porOrdem.get(onde).m;
+            const ir = `<button type="button" class="underline" data-ir="${onde}">${ord(onde)}</button>`;
+            return m !== e.m
+                ? `já convocado(a) na Ordem ${ir} (${MOD[m].curto}), que vem antes na lista; esta cadeira passa ao próximo da ${MOD[e.m].curto}`
+                : `ocupa a cadeira ${ir}, pois há candidato(s) em duas listas acima`;
+        }
         if (inativo(t)) return esc(ROTULO_STATUS[t.status]);
         if (onde !== undefined && onde !== e.o) {
             const m = calc.porOrdem.get(onde).m;
@@ -409,7 +429,11 @@
         const clas = c ? [c.cl ? `${c.cl}º na lista ${MOD[c.m].curto}` : '', c.cg && c.m !== 'AC' ? `${c.cg}º geral` : ''].filter(Boolean).join(' • ') : '';
 
         let origem = '';
-        if (c && c.o !== e.o) {
+        const daLista = c && c.o !== e.o && (calc.lista.ocup.get(e.o) || {}).o === c.o;
+        if (daLista) {
+            origem = `<div class="text-[11px] mt-0.5 text-slate-500 dark:text-slate-400" title="Ajuste da própria lista oficial: candidato que figura em duas listas é convocado só na primeira Ordem a que chega, e a vez passa ao seguinte da modalidade. Não é alteração nem simulação.">
+                <i class="fa-solid fa-list-ol mr-1"></i>Vem da Ordem ${ord(c.o)} (ajuste da lista: candidato em duas listas)</div>`;
+        } else if (c && c.o !== e.o) {
             const sobe = c.o > e.o;
             origem = `<div class="text-[11px] mt-0.5 ${sobe ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-600'}">
                 <i class="fa-solid ${sobe ? 'fa-arrow-up' : 'fa-arrow-down'} mr-1"></i>${sobe ? 'Subiu' : 'Desceu'} da Ordem ${ord(c.o)}${c.m !== e.m ? ` (lista ${MOD[c.m].curto})` : ''}</div>`;
@@ -420,7 +444,8 @@
             const desfazer = sim && sim !== 'assumiu'
                 ? ` <button type="button" class="btn-acao" data-acao="${esc(sim)}" data-insc="${esc(e.i)}" title="Desfazer a simulação local deste titular">desfazer</button>` : '';
             const saiu = inativo(situacao(e.i));
-            titular = `<div class="text-[11px] text-slate-400 dark:text-slate-500 mt-1"><span class="${saiu ? 'line-through' : ''}">Titular original: ${esc(e.n)} (${esc(e.i)})</span> — ${motivoTitular(e, calc)}${desfazer}</div>`;
+            const rotulo = ajusteDaLista(e, calc) ? 'Titular desta Ordem' : 'Titular original';
+            titular = `<div class="text-[11px] text-slate-400 dark:text-slate-500 mt-1"><span class="${saiu ? 'line-through' : ''}">${rotulo}: ${esc(e.n)} (${esc(e.i)})</span> — ${motivoTitular(e, calc)}${desfazer}</div>`;
         }
 
         const candidato = c
